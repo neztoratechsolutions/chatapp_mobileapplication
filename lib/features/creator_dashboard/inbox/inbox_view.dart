@@ -51,24 +51,7 @@ class InboxView extends GetView<InboxController> {
                   ),
                   IconButton(
                     icon: const Icon(Icons.logout_rounded, color: Colors.white70),
-                    onPressed: () {
-                      Get.defaultDialog(
-                        title: 'Logout',
-                        titleStyle: const TextStyle(color: Colors.white),
-                        middleText: 'Are you sure you want to logout?',
-                        middleTextStyle: const TextStyle(color: Colors.white70),
-                        backgroundColor: const Color(0xFF17132F),
-                        textConfirm: 'Yes',
-                        textCancel: 'No',
-                        confirmTextColor: Colors.white,
-                        cancelTextColor: Colors.white70,
-                        buttonColor: const Color(0xFFFF58D6),
-                        onConfirm: () {
-                          Get.back();
-                          Get.offAllNamed('/login');
-                        },
-                      );
-                    },
+                    onPressed: controller.confirmLogout,
                   ),
                 ],
               ),

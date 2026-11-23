@@ -153,8 +153,43 @@ class InboxController extends GetxController {
       Get.offNamed('/creator-earnings');
     } else if (tabName == 'Gifts') {
       Get.offNamed('/gifts-received');
+    } else if (tabName == 'Logout') {
+      confirmLogout();
     } else {
       selectedTab.value = tabName;
     }
+  }
+
+  void confirmLogout() {
+    Get.defaultDialog(
+      title: 'Logout',
+      titleStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+      middleText: 'Are you sure you want to logout?',
+      middleTextStyle: const TextStyle(color: Colors.white70),
+      backgroundColor: const Color(0xFF17132F),
+      textConfirm: 'Yes',
+      textCancel: 'No',
+      confirmTextColor: Colors.white,
+      cancelTextColor: Colors.white70,
+      buttonColor: const Color(0xFFFF58D6),
+      onConfirm: () {
+        Get.back();
+        logout();
+      },
+    );
+  }
+
+  Future<void> logout() async {
+    try {
+      final token = await SessionService.getToken();
+      final headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+      await _connect.post(ApiEndpoints.logoutUrl, {}, headers: headers);
+    } catch (_) {}
+    await SessionService.clearSession();
+    Get.offAllNamed('/login');
   }
 }

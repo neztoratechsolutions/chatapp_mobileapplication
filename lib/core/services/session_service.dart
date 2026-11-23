@@ -9,10 +9,11 @@ class SessionService {
   static const String keyDisplayName = 'display_name';
 
   // In-memory cache for synchronous access throughout app runtime
-  static int cachedUserId = 21;
+  static int cachedUserId = 0;
   static String cachedRole = '';
   static String cachedToken = '';
   static String cachedEmail = '';
+  static String cachedDisplayName = '';
   static bool cachedIsLoggedIn = false;
 
   /// Initialize and load saved session on app startup
@@ -20,16 +21,18 @@ class SessionService {
     try {
       final prefs = await SharedPreferences.getInstance();
       cachedIsLoggedIn = prefs.getBool(keyIsLoggedIn) ?? false;
-      cachedUserId = prefs.getInt(keyUserId) ?? 21;
+      cachedUserId = prefs.getInt(keyUserId) ?? 0;
       cachedRole = prefs.getString(keyRole) ?? '';
       cachedToken = prefs.getString(keyToken) ?? '';
       cachedEmail = prefs.getString(keyEmail) ?? '';
+      cachedDisplayName = prefs.getString(keyDisplayName) ?? '';
 
       print('========================================');
       print('SessionService initialized:');
       print('isLoggedIn: $cachedIsLoggedIn');
       print('userId: $cachedUserId');
       print('role: $cachedRole');
+      print('displayName: $cachedDisplayName');
       print('========================================');
     } catch (e) {
       print('SessionService init warning: $e');
@@ -44,25 +47,36 @@ class SessionService {
     String email = '',
     String displayName = '',
   }) async {
-    cachedUserId = userId > 0 ? userId : 21;
-    cachedRole = role.toLowerCase().trim();
+    if (userId > 0) {
+      cachedUserId = userId;
+    }
+    if (role.isNotEmpty) {
+      cachedRole = role.toLowerCase().trim();
+    }
     if (token.isNotEmpty) {
       cachedToken = token;
     }
     if (email.isNotEmpty) {
       cachedEmail = email;
     }
+    if (displayName.isNotEmpty) {
+      cachedDisplayName = displayName;
+    }
     cachedIsLoggedIn = true;
 
     print('========================================');
-    print('Saving Login Session: userId=$cachedUserId, role=$cachedRole');
+    print('Saving Login Session: userId=$cachedUserId, role=$cachedRole, displayName=$cachedDisplayName');
     print('========================================');
 
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(keyIsLoggedIn, true);
-      await prefs.setInt(keyUserId, cachedUserId);
-      await prefs.setString(keyRole, cachedRole);
+      if (cachedUserId > 0) {
+        await prefs.setInt(keyUserId, cachedUserId);
+      }
+      if (cachedRole.isNotEmpty) {
+        await prefs.setString(keyRole, cachedRole);
+      }
       if (token.isNotEmpty) {
         await prefs.setString(keyToken, token);
       }
@@ -77,14 +91,14 @@ class SessionService {
     }
   }
 
-  /// Get currently logged in User ID (defaults to 21 if not found)
+  /// Get currently logged in User ID (defaults to 0 or cachedUserId)
   static Future<int> getUserId() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final id = prefs.getInt(keyUserId) ?? cachedUserId;
-      return id > 0 ? id : 21;
+      return id > 0 ? id : cachedUserId;
     } catch (_) {
-      return cachedUserId > 0 ? cachedUserId : 21;
+      return cachedUserId;
     }
   }
 
@@ -95,6 +109,16 @@ class SessionService {
       return prefs.getString(keyRole) ?? cachedRole;
     } catch (_) {
       return cachedRole;
+    }
+  }
+
+  /// Get saved display name
+  static Future<String> getDisplayName() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(keyDisplayName) ?? cachedDisplayName;
+    } catch (_) {
+      return cachedDisplayName;
     }
   }
 
@@ -125,10 +149,11 @@ class SessionService {
     print('========================================');
 
     cachedIsLoggedIn = false;
-    cachedUserId = 21;
+    cachedUserId = 0;
     cachedRole = '';
     cachedToken = '';
     cachedEmail = '';
+    cachedDisplayName = '';
 
     try {
       final prefs = await SharedPreferences.getInstance();

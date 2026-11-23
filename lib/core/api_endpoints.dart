@@ -15,6 +15,8 @@ class ApiEndpoints {
   static const String creatorVerificationVoice = 'creator-verification/voice';
   static const String gallery = 'gallery/';
   static const String pricingDetails = 'pricing-details/';
+  static const String onlineUsers = 'user-status/online-users';
+  static const String usersFilter = 'users/filter';
 
   static String get statesUrl => '${BaseUrl.baseUrl}$states';
   static String get registerUrl => '${BaseUrl.baseUrl}$users';
@@ -36,4 +38,21 @@ class ApiEndpoints {
   static String get pricingDetailsUrl => '${BaseUrl.baseUrl}$pricingDetails';
   static String userPricingUrl(dynamic userId) => '${BaseUrl.baseUrl}pricing-details/user/$userId';
   static String pricingIdUrl(dynamic pricingId) => '${BaseUrl.baseUrl}pricing-details/$pricingId';
+  static String onlineUsersUrl({String role = 'creator', int? stateId, bool isOnline = true}) {
+    String url = '${BaseUrl.baseUrl}$onlineUsers?role=$role&is_online=$isOnline';
+    if (stateId != null && stateId > 0) {
+      url += '&state_id=$stateId';
+    }
+    return url;
+  }
+  static String usersFilterUrl({String role = 'creator', int? stateId, bool? isOnline = true}) {
+    String url = '${BaseUrl.baseUrl}$usersFilter?role=$role';
+    if (isOnline != null) {
+      url += '&is_online=$isOnline';
+    }
+    if (stateId != null && stateId > 0) {
+      url += '&state_id=$stateId';
+    }
+    return url;
+  }
 }

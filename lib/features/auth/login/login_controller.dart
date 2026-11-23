@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/api_endpoints.dart';
@@ -148,7 +149,7 @@ class LoginController extends GetxController {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         String role = '';
-        int userId = 21;
+        int userId = 0;
         String token = '';
         String email = rawEmail;
         String displayName = '';
@@ -160,6 +161,7 @@ class LoginController extends GetxController {
                   resMap['data']?['role'] ??
                   resMap['data']?['user']?['role'] ??
                   resMap['user_type'] ??
+                  resMap['account_type'] ??
                   '')
               .toString()
               .toLowerCase()
@@ -167,18 +169,18 @@ class LoginController extends GetxController {
 
           // Extract User ID
           if (resMap['user_id'] != null) {
-            userId = int.tryParse(resMap['user_id'].toString()) ?? 21;
+            userId = int.tryParse(resMap['user_id'].toString()) ?? 0;
           } else if (resMap['id'] != null) {
-            userId = int.tryParse(resMap['id'].toString()) ?? 21;
+            userId = int.tryParse(resMap['id'].toString()) ?? 0;
           } else if (resMap['user'] != null && resMap['user'] is Map) {
             final u = resMap['user'] as Map;
-            userId = int.tryParse(u['id']?.toString() ?? u['user_id']?.toString() ?? '') ?? 21;
+            userId = int.tryParse(u['id']?.toString() ?? u['user_id']?.toString() ?? '') ?? 0;
           } else if (resMap['data'] != null && resMap['data'] is Map) {
             final d = resMap['data'] as Map;
-            userId = int.tryParse(d['user_id']?.toString() ?? d['id']?.toString() ?? '') ?? 21;
-            if (userId == 21 && d['user'] != null && d['user'] is Map) {
+            userId = int.tryParse(d['user_id']?.toString() ?? d['id']?.toString() ?? '') ?? 0;
+            if (userId == 0 && d['user'] != null && d['user'] is Map) {
               final du = d['user'] as Map;
-              userId = int.tryParse(du['id']?.toString() ?? du['user_id']?.toString() ?? '') ?? 21;
+              userId = int.tryParse(du['id']?.toString() ?? du['user_id']?.toString() ?? '') ?? 0;
             }
           }
 
@@ -197,6 +199,78 @@ class LoginController extends GetxController {
                   resMap['name'] ??
                   '')
               .toString();
+
+          // Extract email
+          final resEmail = (resMap['email'] ??
+                  resMap['user']?['email'] ??
+                  resMap['data']?['email'] ??
+                  '')
+              .toString();
+          if (resEmail.isNotEmpty) {
+            email = resEmail;
+          }
+        }
+
+        // Decode JWT payload if userId or role is missing
+        if ((userId <= 0 || role.isEmpty) && token.isNotEmpty && token.contains('.')) {
+          try {
+            final parts = token.split('.');
+            if (parts.length >= 2) {
+              String payload = parts[1];
+              while (payload.length % 4 != 0) {
+                payload += '=';
+              }
+              final decodedStr = utf8.decode(base64Url.decode(payload));
+              final decodedJson = jsonDecode(decodedStr);
+              if (decodedJson is Map) {
+                if (userId <= 0) {
+                  userId = int.tryParse(decodedJson['user_id']?.toString() ??
+                          decodedJson['id']?.toString() ??
+                          decodedJson['sub']?.toString() ??
+                          '') ??
+                      0;
+                }
+                if (role.isEmpty) {
+                  role = (decodedJson['role'] ?? decodedJson['user_type'] ?? '')
+                      .toString()
+                      .toLowerCase()
+                      .trim();
+                }
+              }
+            }
+          } catch (jwtErr) {
+            print('JWT payload decode info: $jwtErr');
+          }
+        }
+
+        // If role is still empty and we have a valid userId, fetch user details to identify role
+        if (role.isEmpty && userId > 0) {
+          try {
+            print('Role missing in login response, querying /users/$userId to identify role...');
+            final userRes = await _connect.get(
+              ApiEndpoints.userProfileUrl(userId),
+              headers: {
+                'Accept': 'application/json',
+                if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+              },
+            );
+            if (userRes.statusCode == 200 && userRes.body != null) {
+              final userMap = userRes.body is Map
+                  ? (userRes.body['data'] is Map ? userRes.body['data'] as Map : userRes.body as Map)
+                  : null;
+              if (userMap != null) {
+                role = (userMap['role'] ?? '').toString().toLowerCase().trim();
+                if (displayName.isEmpty) {
+                  displayName = (userMap['display_name'] ?? userMap['name'] ?? '').toString();
+                }
+                if (userMap['email'] != null && userMap['email'].toString().isNotEmpty) {
+                  email = userMap['email'].toString();
+                }
+              }
+            }
+          } catch (e) {
+            print('Could not fetch user profile for role detection: $e');
+          }
         }
 
         if (userId <= 0) {
@@ -206,18 +280,22 @@ class LoginController extends GetxController {
         print('Extracted Role: $role');
         print('Extracted User ID: $userId');
         print('Extracted Token: ${token.isNotEmpty ? "FOUND" : "NONE"}');
+        print('Extracted Display Name: $displayName');
         print('========================================');
+
+        // Determine destination based on role
+        final finalRole = role == 'creator' ? 'creator' : 'customer';
 
         // Save session in SharedPreferences
         await SessionService.saveLoginSession(
           userId: userId,
-          role: role,
+          role: finalRole,
           token: token,
           email: email,
           displayName: displayName,
         );
 
-        if (role == 'creator') {
+        if (finalRole == 'creator') {
           Get.snackbar(
             'Success',
             'Login successful as Creator',
@@ -229,10 +307,10 @@ class LoginController extends GetxController {
           await Future.delayed(const Duration(milliseconds: 500));
           Get.offAllNamed('/creator-dashboard', arguments: {
             'user_id': userId,
-            'role': role,
+            'role': finalRole,
             'token': token,
           });
-        } else if (role == 'customer') {
+        } else {
           Get.snackbar(
             'Success',
             'Login successful as Customer',
@@ -244,24 +322,7 @@ class LoginController extends GetxController {
           await Future.delayed(const Duration(milliseconds: 500));
           Get.offAllNamed('/home', arguments: {
             'user_id': userId,
-            'role': role,
-            'token': token,
-          });
-        } else {
-          // If role is undefined or unrecognized, default to HomeView
-          print('Unrecognized role "$role", defaulting to HomeView (/home)');
-          Get.snackbar(
-            'Success',
-            'Login successful',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: Colors.green,
-            colorText: Colors.white,
-            duration: const Duration(seconds: 2),
-          );
-          await Future.delayed(const Duration(milliseconds: 500));
-          Get.offAllNamed('/home', arguments: {
-            'user_id': userId,
-            'role': role,
+            'role': finalRole,
             'token': token,
           });
         }
