@@ -38,6 +38,8 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
   bool isVerified = false;
   int followersCount = 0;
   int followingCount = 0;
+  bool isFollowing = false;
+  bool isFollowLoading = false;
   double averageRating = 0;
   int totalReviews = 0;
   String referralCode = '';
@@ -56,6 +58,14 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
     _connect.timeout = const Duration(seconds: 20);
     _populateInitialData();
     _fetchFullUserDetails();
+    _fetchFollowStatus();
+  }
+
+  Future<void> _refreshAll() async {
+    await Future.wait([
+      _fetchFullUserDetails(),
+      _fetchFollowStatus(),
+    ]);
   }
 
   /// Populate with data already available from arguments/card so screen has zero flicker
@@ -68,6 +78,9 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
       stateName = c['state'] ?? 'India';
       bio = c['bio'] ?? '';
       isOnline = c['online'] == 'true' || c['is_online'] == 'true';
+      if (c['is_following'] == 'true' || c['is_following'] == '1') {
+        isFollowing = true;
+      }
 
       // Parse rates if passed
       final rawChat = c['chat'] ?? '100';
@@ -166,6 +179,12 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
             isVerified = data['is_verified'] == true;
             followersCount = int.tryParse(data['followers_count']?.toString() ?? '') ?? 0;
             followingCount = int.tryParse(data['following_count']?.toString() ?? '') ?? 0;
+            if (data['is_following'] != null) {
+              isFollowing = data['is_following'] == true ||
+                  data['is_following'] == 1 ||
+                  data['is_following'].toString().toLowerCase() == 'true' ||
+                  data['is_following'].toString().toLowerCase() == 'following';
+            }
 
             // State
             if (data['state'] != null && data['state'] is Map) {
@@ -231,6 +250,213 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
     }
   }
 
+  /// Fetch follow status from GET /follow-details/status?follower_id=X&following_id=Y
+  Future<void> _fetchFollowStatus() async {
+    final targetFollowingId = id > 0
+        ? id
+        : (widget.userId != null ? int.tryParse(widget.userId.toString()) ?? 0 : 0);
+    if (targetFollowingId <= 0) return;
+
+    int currentFollowerId = await SessionService.getUserId();
+    if (currentFollowerId <= 0) {
+      currentFollowerId = SessionService.cachedUserId;
+    }
+    if (currentFollowerId <= 0) return;
+
+    try {
+      final url = ApiEndpoints.followStatusUrl(
+        followerId: currentFollowerId,
+        followingId: targetFollowingId,
+      );
+      final token = await SessionService.getToken();
+      final headers = {
+        'Accept': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+      print('========================================');
+      print('[FOLLOW STATUS API] Request URL: $url');
+
+      Response response = await _connect.get(url, headers: headers);
+
+      print('[FOLLOW STATUS API] Response Status: ${response.statusCode}');
+      print('[FOLLOW STATUS API] Response Body: ${response.body}');
+      print('========================================');
+
+      if ((response.statusCode == 200 || response.statusCode == 201) && response.body != null) {
+        bool following = false;
+        final resBody = response.body;
+
+        if (resBody is Map) {
+          final statusStr = (resBody['follow_status'] ??
+                  resBody['status'] ??
+                  resBody['data']?['follow_status'] ??
+                  resBody['data']?['status'] ??
+                  '')
+              .toString()
+              .toLowerCase()
+              .trim();
+
+          final isFollowingBool = resBody['is_following'] ??
+              resBody['following'] ??
+              resBody['data']?['is_following'];
+
+          if (isFollowingBool == true ||
+              statusStr == 'following' ||
+              statusStr == 'followed' ||
+              statusStr == 'active') {
+            following = true;
+          } else if (isFollowingBool == false ||
+              statusStr == 'not_following' ||
+              statusStr == 'unfollowed' ||
+              statusStr == 'none') {
+            following = false;
+          }
+        } else if (resBody is bool) {
+          following = resBody;
+        } else if (resBody is String) {
+          final s = resBody.toLowerCase().trim();
+          following = s == 'following' || s == 'true';
+        }
+
+        if (mounted) {
+          setState(() {
+            isFollowing = following;
+          });
+        }
+      }
+    } catch (e) {
+      print('[FOLLOW STATUS API] Error: $e');
+    }
+  }
+
+  /// Follow creator via POST /follow-details/
+  Future<void> _handleFollow() async {
+    final targetFollowingId = id > 0
+        ? id
+        : (widget.userId != null ? int.tryParse(widget.userId.toString()) ?? 0 : 0);
+
+    if (targetFollowingId <= 0) {
+      Get.snackbar(
+        'Error',
+        'Creator ID not found',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    int currentFollowerId = await SessionService.getUserId();
+    if (currentFollowerId <= 0) {
+      currentFollowerId = SessionService.cachedUserId;
+    }
+
+    if (currentFollowerId <= 0) {
+      Get.snackbar(
+        'Login Required',
+        'Please login to follow creators',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    if (currentFollowerId == targetFollowingId) {
+      Get.snackbar(
+        'Notice',
+        'You cannot follow yourself',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    setState(() => isFollowLoading = true);
+
+    try {
+      final url = ApiEndpoints.followDetailsUrl;
+      final body = {
+        'following_id': targetFollowingId,
+        'follower_id': currentFollowerId,
+        'follow_status': 'following',
+      };
+
+      final token = await SessionService.getToken();
+      final headers = {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+      print('========================================');
+      print('[FOLLOW API] Endpoint: $url');
+      print('[FOLLOW API] Request Payload: $body');
+
+      Response response = await _connect.post(url, body, headers: headers);
+
+      // Retry without trailing slash if 404, 301, 307
+      if (response.statusCode == 404 || response.statusCode == 301 || response.statusCode == 307) {
+        final altUrl = url.endsWith('/') ? url.substring(0, url.length - 1) : '$url/';
+        print('[FOLLOW API] Retrying with URL: $altUrl');
+        final retryRes = await _connect.post(altUrl, body, headers: headers);
+        if (retryRes.statusCode != null && retryRes.statusCode != 404) {
+          response = retryRes;
+        }
+      }
+
+      print('[FOLLOW API] Response Status Code: ${response.statusCode}');
+      print('[FOLLOW API] Response Body: ${response.body}');
+      print('========================================');
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        if (mounted) {
+          setState(() {
+            isFollowing = true;
+            followersCount += 1;
+          });
+        }
+        Get.snackbar(
+          'Success',
+          'You are now following $name',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: const Color(0xFF1F1834),
+          colorText: Colors.white,
+        );
+
+        // Fetch follow status from GET API to ensure accuracy
+        await _fetchFollowStatus();
+      } else {
+        String msg = 'Failed to follow $name';
+        if (response.body is Map) {
+          msg = response.body['message'] ?? response.body['detail'] ?? response.body['error'] ?? msg;
+        }
+        Get.snackbar(
+          'Notice',
+          msg,
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: const Color(0xFF1F1834),
+          colorText: Colors.white,
+        );
+      }
+    } catch (e) {
+      print('[FOLLOW API] Error: $e');
+      Get.snackbar(
+        'Error',
+        'Something went wrong: $e',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => isFollowLoading = false);
+      }
+    }
+  }
+
   /// Map representation for navigating to chat and call
   Map<String, String> get currentCreatorMap => {
         'id': id.toString(),
@@ -256,7 +482,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
     const accent = Color(0xFFFF58D6);
     final favoritesController = Get.isRegistered<FavoritesController>()
         ? Get.find<FavoritesController>()
-        : null;
+        : Get.put(FavoritesController());
 
     final initial = name.isNotEmpty ? name.substring(0, 1).toUpperCase() : 'C';
 
@@ -266,7 +492,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         child: RefreshIndicator(
           color: const Color(0xFFFF58D6),
           backgroundColor: const Color(0xFF1F1834),
-          onRefresh: _fetchFullUserDetails,
+          onRefresh: _refreshAll,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
@@ -290,12 +516,13 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                     const SizedBox(width: 8),
                     if (favoritesController != null)
                       Obx(() {
-                        final isFav = favoritesController.isFavorite(name);
+                        final isFav = favoritesController.isFavorite(id.toString()) ||
+                            favoritesController.isFavorite(name);
                         return IconButton(
                           onPressed: () => favoritesController.toggleFavorite(currentCreatorMap),
                           icon: Icon(
                             isFav ? Icons.favorite : Icons.favorite_border,
-                            color: isFav ? accent : Colors.white70,
+                            color: isFav ? Colors.red : Colors.white70,
                           ),
                         );
                       })
@@ -466,19 +693,27 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                     Expanded(
                       flex: 3,
                       child: ElevatedButton.icon(
-                        onPressed: () {
-                          Get.snackbar(
-                            'Followed',
-                            'You are now following $name',
-                            snackPosition: SnackPosition.BOTTOM,
-                            backgroundColor: const Color(0xFF1F1834),
-                            colorText: Colors.white,
-                          );
-                        },
-                        icon: const Icon(Icons.person_add_rounded, size: 18, color: Colors.white),
-                        label: const Text('Follow', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                        onPressed: isFollowLoading ? null : _handleFollow,
+                        icon: isFollowLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(
+                                isFollowing ? Icons.check_circle_rounded : Icons.person_add_rounded,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                        label: Text(
+                          isFollowing ? 'Following' : 'Follow',
+                          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: accent,
+                          backgroundColor: isFollowing ? const Color(0xFF2E2450) : accent,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                         ),
@@ -487,12 +722,13 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                     const SizedBox(width: 12),
                     if (favoritesController != null)
                       Obx(() {
-                        final isFav = favoritesController.isFavorite(name);
+                        final isFav = favoritesController.isFavorite(id.toString()) ||
+                            favoritesController.isFavorite(name);
                         return GestureDetector(
                           onTap: () => favoritesController.toggleFavorite(currentCreatorMap),
                           child: _buildCircleAction(
                             isFav ? Icons.favorite : Icons.favorite_border,
-                            color: isFav ? accent : Colors.white70,
+                            color: isFav ? Colors.red : Colors.white70,
                           ),
                         );
                       })

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'favorites_controller.dart';
 import '../../creator_dashboard/creators/creator_details_view.dart';
-import '../wallet/wallet_controller.dart';
 
 class FavoritesView extends GetView<FavoritesController> {
   const FavoritesView({super.key});
@@ -17,232 +16,200 @@ class FavoritesView extends GetView<FavoritesController> {
       body: SafeArea(
         child: Column(
           children: [
-            // Top App Bar consistent with the header of other premium subpages
+            // Neat, Modern Page Header with Back Button
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Get.back(),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
-                  ),
-                  const SizedBox(width: 4),
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF8D32F0), Color(0xFFFF58D6)],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Velora',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                  const Text(
-                    'Live',
-                    style: TextStyle(
-                      color: Color(0xFFFF58D6),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () => Get.toNamed('/search'),
-                    icon: const Icon(Icons.search_outlined, color: Colors.white70, size: 22),
-                  ),
-                  IconButton(
-                    onPressed: () => Get.toNamed('/rewards'),
-                    icon: const Icon(Icons.card_giftcard_outlined, color: Colors.white70, size: 22),
-                  ),
-                  Stack(
-                    children: [
-                      IconButton(
-                        onPressed: () => Get.toNamed('/notifications'),
-                        icon: const Icon(Icons.notifications_none, color: Colors.white70, size: 22),
-                      ),
-                      Positioned(
-                        right: 12,
-                        top: 12,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: accentColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 4),
-                  // Coin Balance Pill
-                  if (Get.isRegistered<WalletController>())
-                    Obx(() => GestureDetector(
-                      onTap: () => Get.toNamed('/wallet'),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFB300), Color(0xFFFF6F00)],
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFFF6F00).withOpacity(0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            _buildSingleCoin(size: 14),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${Get.find<WalletController>().balance.value}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ))
-                  else
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  // Back Arrow Button with matching dark container
+                  GestureDetector(
+                    onTap: () => Get.back(),
+                    child: Container(
+                      width: 42,
+                      height: 42,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFFB300), Color(0xFFFF6F00)],
-                        ),
-                        borderRadius: BorderRadius.circular(20),
+                        color: const Color(0xFF1E1738),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white12),
                       ),
-                      child: Row(
-                        children: [
-                          _buildSingleCoin(size: 14),
-                          const SizedBox(width: 6),
-                          const Text(
-                            '230',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
+                      child: const Center(
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                       ),
                     ),
-                  const SizedBox(width: 8),
+                  ),
+                  const SizedBox(width: 14),
+
+                  // Page Title & Count Subtitle
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Favorites',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Obx(() => Text(
+                          '${controller.favorites.length} creators saved',
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 12,
+                          ),
+                        )),
+                      ],
+                    ),
+                  ),
+
+                  // Toggle View Mode (List vs Grid)
+                  Obx(() => GestureDetector(
+                    onTap: controller.toggleViewMode,
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E1738),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          controller.isGridView.value
+                              ? Icons.view_agenda_rounded
+                              : Icons.grid_view_rounded,
+                          color: accentColor,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  )),
                 ],
               ),
             ),
 
             // Scrollable Content
             Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 12),
-                    // Title Header
-                    const Text(
-                      'Favorite Creators',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Obx(() => Text(
-                      '${controller.favorites.length} creators saved',
-                      style: const TextStyle(
-                        color: Colors.white54,
-                        fontSize: 15,
-                      ),
-                    )),
-                    const SizedBox(height: 24),
-
-                    // Grid View of Creator Cards
-                    Obx(() {
-                      final list = controller.favorites;
-
-                      if (list.isEmpty) {
-                        return SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.55,
-                          child: Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  width: 80,
-                                  height: 80,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF17132F),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white.withOpacity(0.05)),
-                                  ),
-                                  child: const Icon(
-                                    Icons.favorite_border,
-                                    color: Colors.white30,
-                                    size: 36,
-                                  ),
-                                ),
-                                const SizedBox(height: 18),
-                                const Text(
-                                  'No favorites yet',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                const Text(
-                                  'Creators you favorite will appear here.',
-                                  style: TextStyle(
-                                    color: Colors.white38,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
+              child: RefreshIndicator(
+                color: const Color(0xFFFF58D6),
+                backgroundColor: const Color(0xFF1E193C),
+                onRefresh: controller.fetchFavorites,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Trending UI Creators Cards
+                      Obx(() {
+                        if (controller.isLoading.value && controller.favorites.isEmpty) {
+                          return SizedBox(
+                            height: MediaQuery.of(context).size.height * 0.5,
+                            child: const Center(
+                              child: CircularProgressIndicator(color: Color(0xFFFF58D6)),
                             ),
-                          ),
-                        );
-                      }
+                          );
+                        }
 
-                      return GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: list.length,
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 14,
-                          mainAxisSpacing: 14,
-                          childAspectRatio: 0.76,
-                        ),
-                        itemBuilder: (context, index) {
-                          final c = list[index];
-                          return _buildCreatorCard(context, c);
-                        },
-                      );
-                    }),
-                    const SizedBox(height: 32),
-                  ],
+                        final list = controller.favorites;
+
+                        if (list.isEmpty) {
+                          return SizedBox(
+                            height: MediaQuery.of(context).size.height * 0.55,
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    width: 80,
+                                    height: 80,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF17132F),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white.withOpacity(0.05)),
+                                    ),
+                                    child: const Icon(
+                                      Icons.favorite_border,
+                                      color: Colors.white30,
+                                      size: 36,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  const Text(
+                                    'No favorites yet',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    'Creators you favorite will appear here.',
+                                    style: TextStyle(
+                                      color: Colors.white38,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  ElevatedButton.icon(
+                                    onPressed: () => controller.fetchFavorites(),
+                                    icon: const Icon(Icons.refresh, size: 16),
+                                    label: const Text('Refresh'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: accentColor,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        // Grid View Mode
+                        if (controller.isGridView.value) {
+                          return GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: list.length,
+                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 14,
+                              mainAxisSpacing: 14,
+                              childAspectRatio: 0.65,
+                            ),
+                            itemBuilder: (context, index) {
+                              final c = list[index];
+                              return _buildTrendingGridCard(context, c, index);
+                            },
+                          );
+                        }
+
+                        // Full Card View Mode (Exact Home Trending UI)
+                        return ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: list.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 18),
+                          itemBuilder: (context, index) {
+                            final c = list[index];
+                            return _buildTrendingFullCard(context, c, index);
+                          },
+                        );
+                      }),
+                      const SizedBox(height: 32),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -252,177 +219,480 @@ class FavoritesView extends GetView<FavoritesController> {
     );
   }
 
-  Widget _buildCreatorCard(BuildContext context, Map<String, dynamic> c) {
+  /// Full-width Trending Card layout matching Home View Trending UI
+  Widget _buildTrendingFullCard(BuildContext context, Map<String, dynamic> c, int index) {
+    final photo = (c['image'] ?? c['profile_photo'] ?? c['profile_image'] ?? '').toString();
+    final name = (c['name'] ?? c['creator_name'] ?? c['display_name'] ?? 'Creator').toString();
+    final initial = name.isNotEmpty ? name.substring(0, 1).toUpperCase() : 'C';
+    final state = (c['state'] ?? 'India').toString();
+    final language = (c['language'] ?? 'English').toString();
+    final rating = (c['rating'] ?? '4.9').toString();
+    final isOnline = c['online'] == true || c['is_online'] == true;
+
     final creatorMap = c.map((key, val) => MapEntry(key, val.toString()));
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+      height: 350,
+      width: double.infinity,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.white.withOpacity(0.08)),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            const Color(0xFF1E193C).withOpacity(0.9),
-            const Color(0xFF130E29).withOpacity(0.9),
-          ],
-        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.4),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Avatar Image
-          CircleAvatar(
-            radius: 38,
-            backgroundColor: Colors.white10,
-            backgroundImage: NetworkImage(c['image'] ?? ''),
-            onBackgroundImageError: (_, __) {},
-          ),
-          const SizedBox(height: 10),
-          // Creator Name
-          Text(
-            c['name'] ?? '',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            // Background Image / Fallback Avatar
+            Positioned.fill(
+              child: photo.isNotEmpty && (photo.startsWith('http://') || photo.startsWith('https://'))
+                  ? Image.network(
+                      photo,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _buildPlaceholderBackground(initial),
+                    )
+                  : _buildPlaceholderBackground(initial),
             ),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-          // Creator State/Location
-          Text(
-            c['state'] ?? '',
-            style: const TextStyle(
-              color: Colors.white54,
-              fontSize: 12,
-            ),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 14),
-          // Action Buttons
-          Row(
-            children: [
-              // View Button
-              Expanded(
-                child: InkWell(
-                  onTap: () => Get.to(() => CreatorDetailsView(creator: creatorMap)),
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: Colors.white.withOpacity(0.05)),
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'View',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
+
+            // Multi-stop Vignette Gradient
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withOpacity(0.35),
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.75),
+                      Colors.black.withOpacity(0.95),
+                    ],
+                    stops: const [0.0, 0.35, 0.7, 1.0],
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              // Chat Button
-              Expanded(
-                child: InkWell(
-                  onTap: () => Get.toNamed('/chat-detail', arguments: {
-                    'name': c['name'] ?? '',
-                    'image': c['image'] ?? '',
-                    'chat': c['chat'] ?? '5 coins/min',
-                  }),
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+            ),
+
+            // Top Badges Row (Hot Rank + Rating + Red Heart Action)
+            Positioned(
+              top: 14,
+              left: 14,
+              right: 14,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Rank badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFFEA4DFF), Color(0xFFFF58D6)],
+                        colors: [Color(0xFFFF3366), Color(0xFFFF9900)],
                       ),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFFF58D6).withOpacity(0.3),
+                          color: const Color(0xFFFF3366).withOpacity(0.4),
                           blurRadius: 6,
                           offset: const Offset(0, 2),
                         ),
                       ],
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Icon(Icons.chat_bubble_outline, color: Colors.white, size: 12),
-                        SizedBox(width: 4),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.whatshot_rounded, color: Colors.white, size: 13),
+                        const SizedBox(width: 4),
                         Text(
-                          'Chat',
-                          style: TextStyle(
+                          '#${index + 1} FAVORITE',
+                          style: const TextStyle(
                             color: Colors.white,
+                            fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            fontSize: 12,
+                            letterSpacing: 0.3,
                           ),
                         ),
                       ],
                     ),
                   ),
+
+                  // Rating and Red Heart Button
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.6),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.star_rounded, color: Color(0xFFFFD700), size: 14),
+                            const SizedBox(width: 3),
+                            Text(
+                              rating,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Red Heart Icon to toggle/remove favorite
+                      GestureDetector(
+                        onTap: () => controller.toggleFavorite(c),
+                        child: Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.6),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: const Icon(
+                            Icons.favorite,
+                            color: Colors.red,
+                            size: 16,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            // Online Badge Tag
+            if (isOnline)
+              Positioned(
+                top: 54,
+                left: 14,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00E676).withOpacity(0.85),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Icon(Icons.circle, color: Colors.white, size: 6),
+                      SizedBox(width: 4),
+                      Text(
+                        'Online',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
-        ],
+
+            // Bottom Content Section
+            Positioned(
+              left: 14,
+              right: 14,
+              bottom: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Name & Verified Badge
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 19,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.verified_rounded, color: Color(0xFF00E676), size: 17),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+
+                  // State & Language
+                  Text(
+                    '$state · $language',
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Pricing Chips
+                  Row(
+                    children: [
+                      _buildMiniRate(Icons.chat_bubble_rounded, c['chat'] ?? '₹100/m'),
+                      const SizedBox(width: 6),
+                      _buildMiniRate(Icons.call_rounded, c['voice'] ?? '₹200/m'),
+                      const SizedBox(width: 6),
+                      _buildMiniRate(Icons.videocam_rounded, c['video'] ?? '₹500/m'),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Action Connect Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 42,
+                    child: ElevatedButton(
+                      onPressed: () => Get.to(() => CreatorDetailsView(
+                        creator: creatorMap,
+                        userId: c['creator_id'] ?? c['id'] ?? c['user_id'],
+                      )),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF58D6),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        elevation: 0,
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.chat_rounded, size: 15),
+                          SizedBox(width: 6),
+                          Text(
+                            'Connect Now',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildSingleCoin({required double size}) {
+  /// Compact Trending Card for Grid View
+  Widget _buildTrendingGridCard(BuildContext context, Map<String, dynamic> c, int index) {
+    final photo = (c['image'] ?? c['profile_photo'] ?? c['profile_image'] ?? '').toString();
+    final name = (c['name'] ?? c['creator_name'] ?? c['display_name'] ?? 'Creator').toString();
+    final initial = name.isNotEmpty ? name.substring(0, 1).toUpperCase() : 'C';
+    final state = (c['state'] ?? 'India').toString();
+    final rating = (c['rating'] ?? '4.9').toString();
+
+    final creatorMap = c.map((key, val) => MapEntry(key, val.toString()));
+
     return Container(
-      width: size,
-      height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFFFD54F),
-            Color(0xFFFFB300),
-          ],
-        ),
-        border: Border.all(color: const Color(0xFF5D4037), width: 1.0),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 1.0,
-            offset: const Offset(0, 1),
+            color: Colors.black.withOpacity(0.3),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            // Background Image
+            Positioned.fill(
+              child: photo.isNotEmpty && (photo.startsWith('http://') || photo.startsWith('https://'))
+                  ? Image.network(
+                      photo,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _buildPlaceholderBackground(initial),
+                    )
+                  : _buildPlaceholderBackground(initial),
+            ),
+
+            // Vignette Gradient
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withOpacity(0.3),
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.85),
+                      Colors.black.withOpacity(0.98),
+                    ],
+                    stops: const [0.0, 0.4, 0.75, 1.0],
+                  ),
+                ),
+              ),
+            ),
+
+            // Top Row: Rating & Red Heart
+            Positioned(
+              top: 8,
+              left: 8,
+              right: 8,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rounded, color: Color(0xFFFFD700), size: 12),
+                        const SizedBox(width: 2),
+                        Text(
+                          rating,
+                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => controller.toggleFavorite(c),
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.6),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.favorite, color: Colors.red, size: 14),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Bottom Content
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: 10,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.verified_rounded, color: Color(0xFF00E676), size: 14),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    state,
+                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    c['chat'] ?? '₹100/m',
+                    style: const TextStyle(color: Color(0xFFFF58D6), fontSize: 11, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 32,
+                    child: ElevatedButton(
+                      onPressed: () => Get.to(() => CreatorDetailsView(
+                        creator: creatorMap,
+                        userId: c['creator_id'] ?? c['id'] ?? c['user_id'],
+                      )),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF58D6),
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        elevation: 0,
+                      ),
+                      child: const Text('View', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceholderBackground(String initial) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF2E124D), Color(0xFF160E2E)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
       child: Center(
         child: Text(
-          '1',
-          style: TextStyle(
-            color: const Color(0xFF5D4037),
-            fontWeight: FontWeight.w900,
-            fontSize: size * 0.45,
-            height: 1.0,
+          initial,
+          style: const TextStyle(
+            color: Colors.white24,
+            fontSize: 72,
+            fontWeight: FontWeight.bold,
           ),
         ),
+      ),
+    );
+  }
+
+  /// Helper mini badge for call rates
+  Widget _buildMiniRate(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: Colors.white70, size: 11),
+          const SizedBox(width: 3),
+          Text(
+            text,
+            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
+          ),
+        ],
       ),
     );
   }

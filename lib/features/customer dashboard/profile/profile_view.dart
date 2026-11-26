@@ -218,6 +218,8 @@ class ProfileView extends GetView<ProfileController> {
                                   });
                                 } else if (item['title'] == 'Wallet') {
                                   Get.toNamed('/wallet');
+                                } else if (item['title'] == 'Following') {
+                                  Get.toNamed('/following');
                                 } else if (item['title'] == 'Settings') {
                                   Get.toNamed('/settings');
                                 } else if (item['title'] == 'Notifications') {

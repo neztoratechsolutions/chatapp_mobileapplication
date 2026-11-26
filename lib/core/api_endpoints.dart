@@ -17,6 +17,8 @@ class ApiEndpoints {
   static const String pricingDetails = 'pricing-details/';
   static const String onlineUsers = 'user-status/online-users';
   static const String usersFilter = 'users/filter';
+  static const String followDetails = 'follow-details/';
+  static const String favorites = 'favorites/';
 
   static String get statesUrl => '${BaseUrl.baseUrl}$states';
   static String get registerUrl => '${BaseUrl.baseUrl}$users';
@@ -36,6 +38,12 @@ class ApiEndpoints {
   static String userGalleryUrl(dynamic userId) => '${BaseUrl.baseUrl}gallery/user/$userId';
   static String deleteGalleryUrl(dynamic userId, dynamic galleryId) => '${BaseUrl.baseUrl}gallery/user/$userId/$galleryId';
   static String get pricingDetailsUrl => '${BaseUrl.baseUrl}$pricingDetails';
+  static String get followDetailsUrl => '${BaseUrl.baseUrl}$followDetails';
+  static String followStatusUrl({required dynamic followerId, required dynamic followingId}) =>
+      '${BaseUrl.baseUrl}follow-details/status?follower_id=$followerId&following_id=$followingId';
+  static String userFollowDetailsUrl(dynamic userId) => '${BaseUrl.baseUrl}follow-details/user/$userId';
+  static String get favoritesUrl => '${BaseUrl.baseUrl}$favorites';
+  static String customerFavoritesUrl(dynamic customerId) => '${BaseUrl.baseUrl}$favorites$customerId';
   static String userPricingUrl(dynamic userId) => '${BaseUrl.baseUrl}pricing-details/user/$userId';
   static String pricingIdUrl(dynamic pricingId) => '${BaseUrl.baseUrl}pricing-details/$pricingId';
   static String onlineUsersUrl({String role = 'creator', int? stateId, bool isOnline = true}) {

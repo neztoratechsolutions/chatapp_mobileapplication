@@ -11,7 +11,7 @@ class LoginController extends GetxController {
   final isPasswordHidden = true.obs;
   final isLoading = false.obs;
 
-  final GetConnect _connect = GetConnect();
+  final GetConnect _connect = GetConnect(timeout: const Duration(seconds: 30));
 
   void togglePasswordVisibility() {
     isPasswordHidden.value = !isPasswordHidden.value;
@@ -80,6 +80,22 @@ class LoginController extends GetxController {
 
       print('Login API Response Status Code: ${response.statusCode}');
       print('Login API Response Body: ${response.body}');
+      print('Login API Status Text: ${response.statusText}');
+
+      // If connection failed before receiving response
+      if (response.statusCode == null) {
+        print('Connection Error: ${response.statusText}');
+        print('========================================');
+        Get.snackbar(
+          'Network Error',
+          'Could not reach server: ${response.statusText ?? "Connection timed out"}. Please check your connection or server status.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.redAccent,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 4),
+        );
+        return;
+      }
 
       // If User not found (404), execute smart fallbacks:
       if (response.statusCode == 404) {

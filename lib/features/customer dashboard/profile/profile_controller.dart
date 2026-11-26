@@ -26,7 +26,7 @@ class ProfileController extends GetxController {
   final profileMenu = <Map<String, dynamic>>[
     {'title': 'Edit Profile', 'icon': Icons.edit},
     {'title': 'Wallet', 'icon': Icons.account_balance_wallet_outlined},
-    {'title': 'My Gifts Sent', 'icon': Icons.card_giftcard_outlined},
+    {'title': 'Following', 'icon': Icons.people_outline_rounded},
     {'title': 'Favorite Creators', 'icon': Icons.favorite_border},
     {'title': 'Rewards & Check-in', 'icon': Icons.emoji_events_outlined},
     {'title': 'Notifications', 'icon': Icons.notifications_none},

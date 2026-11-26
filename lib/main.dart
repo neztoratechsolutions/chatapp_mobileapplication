@@ -29,6 +29,8 @@ import 'features/customer dashboard/rewards/rewards_binding.dart';
 import 'features/customer dashboard/rewards/rewards_view.dart';
 import 'features/customer dashboard/favorites/favorites_binding.dart';
 import 'features/customer dashboard/favorites/favorites_view.dart';
+import 'features/customer dashboard/following/following_binding.dart';
+import 'features/customer dashboard/following/following_view.dart';
 import 'features/creator_dashboard/creator_ashboard/creator_dashboard_binding.dart';
 import 'features/creator_dashboard/creator_ashboard/creator_dashboard_view.dart';
 import 'features/creator_dashboard/creator_profile/profile_setup_binding.dart';
@@ -157,6 +159,11 @@ class MyApp extends StatelessWidget {
           name: '/favorites',
           page: () => const FavoritesView(),
           binding: FavoritesBinding(),
+        ),
+        GetPage(
+          name: '/following',
+          page: () => const FollowingView(),
+          binding: FollowingBinding(),
         ),
         GetPage(
           name: '/creator-dashboard',
