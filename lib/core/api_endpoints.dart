@@ -19,8 +19,12 @@ class ApiEndpoints {
   static const String usersFilter = 'users/filter';
   static const String followDetails = 'follow-details/';
   static const String favorites = 'favorites/';
+  static const String creators = 'creators/';
 
   static String get statesUrl => '${BaseUrl.baseUrl}$states';
+  static String get creatorsUrl => '${BaseUrl.baseUrl}$creators';
+  static String get usersUrl => '${BaseUrl.baseUrl}$users';
+  static String get creatorsListUrl => '${BaseUrl.baseUrl}$users?role=creator';
   static String get registerUrl => '${BaseUrl.baseUrl}$users';
   static String get loginUrl => '${BaseUrl.baseUrl}$login';
   static String get forgotPasswordUrl => '${BaseUrl.baseUrl}$forgotPassword';
