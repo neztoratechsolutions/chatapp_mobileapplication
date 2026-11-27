@@ -43,6 +43,7 @@ class ApiEndpoints {
   static String deleteGalleryUrl(dynamic userId, dynamic galleryId) => '${BaseUrl.baseUrl}gallery/user/$userId/$galleryId';
   static String get pricingDetailsUrl => '${BaseUrl.baseUrl}$pricingDetails';
   static String get followDetailsUrl => '${BaseUrl.baseUrl}$followDetails';
+  static String followDetailUrl(dynamic followId) => '${BaseUrl.baseUrl}follow-details/$followId';
   static String followStatusUrl({required dynamic followerId, required dynamic followingId}) =>
       '${BaseUrl.baseUrl}follow-details/status?follower_id=$followerId&following_id=$followingId';
   static String userFollowDetailsUrl(dynamic userId) => '${BaseUrl.baseUrl}follow-details/user/$userId';
