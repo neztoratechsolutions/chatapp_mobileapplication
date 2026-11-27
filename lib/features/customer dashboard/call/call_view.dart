@@ -29,15 +29,17 @@ class CallView extends GetView<CallController> {
               ),
             ),
           ),
-          
+
           SafeArea(
             child: Column(
               children: [
                 const SizedBox(height: 20),
                 // Header (Call Type Description)
                 Obx(() {
-                  final textCallType = controller.callType.value == 'video' ? 'Video call' : 'Voice call';
-                  final rateStr = controller.callType.value == 'video' 
+                  final textCallType = controller.callType.value == 'video'
+                      ? 'Video call'
+                      : 'Voice call';
+                  final rateStr = controller.callType.value == 'video'
                       ? (controller.creator['video'] ?? '30 coins/min')
                       : (controller.creator['voice'] ?? '15 coins/min');
                   return Text(
@@ -50,9 +52,9 @@ class CallView extends GetView<CallController> {
                     ),
                   );
                 }),
-                
+
                 const Spacer(flex: 2),
-                
+
                 // Creator Avatar with Glow Ring
                 Center(
                   child: Obx(() {
@@ -68,7 +70,7 @@ class CallView extends GetView<CallController> {
                             color: accentColor.withOpacity(0.35),
                             blurRadius: 30,
                             spreadRadius: 6,
-                          )
+                          ),
                         ],
                       ),
                       child: ClipRRect(
@@ -77,27 +79,33 @@ class CallView extends GetView<CallController> {
                             ? Image.network(avatarUrl, fit: BoxFit.cover)
                             : Container(
                                 color: Colors.grey.shade900,
-                                child: const Icon(Icons.person, size: 80, color: Colors.white24),
+                                child: const Icon(
+                                  Icons.person,
+                                  size: 80,
+                                  color: Colors.white24,
+                                ),
                               ),
                       ),
                     );
                   }),
                 ),
-                
+
                 const SizedBox(height: 32),
-                
+
                 // Creator Name
-                Obx(() => Text(
-                  controller.creator['name'] ?? 'Creator',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
+                Obx(
+                  () => Text(
+                    controller.creator['name'] ?? 'Creator',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                )),
-                
+                ),
+
                 const SizedBox(height: 10),
-                
+
                 // Connection State
                 Obx(() {
                   final connected = controller.isConnected.value;
@@ -108,15 +116,19 @@ class CallView extends GetView<CallController> {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: connected ? const Color(0xFF00FF7F) : Colors.amber,
+                          color: connected
+                              ? const Color(0xFF00FF7F)
+                              : Colors.amber,
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        connected ? 'Connected' : 'Connecting...',
+                        controller.callStatusLabel,
                         style: TextStyle(
-                          color: connected ? const Color(0xFF00FF7F) : Colors.amber,
+                          color: connected
+                              ? const Color(0xFF00FF7F)
+                              : Colors.amber,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
                         ),
@@ -124,37 +136,41 @@ class CallView extends GetView<CallController> {
                     ],
                   );
                 }),
-                
+
                 const SizedBox(height: 24),
-                
+
                 // Dynamic Duration Timer
-                Obx(() => Text(
-                  controller.formattedDuration,
-                  style: TextStyle(
-                    color: accentColor,
-                    fontSize: 48,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.0,
+                Obx(
+                  () => Text(
+                    controller.formattedDuration,
+                    style: TextStyle(
+                      color: accentColor,
+                      fontSize: 48,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.0,
+                    ),
                   ),
-                )),
-                
+                ),
+
                 const SizedBox(height: 12),
-                
+
                 // Coin Balance Counter
-                Obx(() => Text(
-                  'Balance: ${controller.balance.value} coins',
-                  style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 14,
+                Obx(
+                  () => Text(
+                    'Balance: ${controller.balance.value} coins',
+                    style: const TextStyle(color: Colors.white54, fontSize: 14),
                   ),
-                )),
-                
+                ),
+
                 const Spacer(flex: 3),
-                
+
                 // Custom Navigation/Control Bottom Bar
                 Container(
                   margin: const EdgeInsets.only(bottom: 20, left: 8, right: 8),
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xE60F0B21),
                     borderRadius: BorderRadius.circular(32),
@@ -164,20 +180,26 @@ class CallView extends GetView<CallController> {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       _buildTabItem(Icons.home_outlined, 'Home'),
-                      Obx(() => _buildCallCircleButton(
-                            controller.isMuted.value ? Icons.mic_off : Icons.mic,
-                            controller.isMuted.value,
-                            controller.toggleMute,
-                          )),
+                      Obx(
+                        () => _buildCallCircleButton(
+                          controller.isMuted.value ? Icons.mic_off : Icons.mic,
+                          controller.isMuted.value,
+                          controller.toggleMute,
+                        ),
+                      ),
                       _buildTabItem(Icons.people_alt_outlined, 'Creators'),
                       _buildGiftCircleButton(),
                       _buildHangUpButton(),
                       _buildTabItem(Icons.chat_bubble_outline, 'Chat'),
-                      Obx(() => _buildCallCircleButton(
-                            controller.isSpeakerOn.value ? Icons.volume_up : Icons.volume_off,
-                            controller.isSpeakerOn.value,
-                            controller.toggleSpeaker,
-                          )),
+                      Obx(
+                        () => _buildCallCircleButton(
+                          controller.isSpeakerOn.value
+                              ? Icons.volume_up
+                              : Icons.volume_off,
+                          controller.isSpeakerOn.value,
+                          controller.toggleSpeaker,
+                        ),
+                      ),
                       _buildTabItem(Icons.videogame_asset_outlined, 'Games'),
                       _buildTabItem(Icons.person_outline, 'Profile'),
                     ],
@@ -198,16 +220,17 @@ class CallView extends GetView<CallController> {
       children: [
         Icon(icon, color: Colors.white70, size: 18),
         const SizedBox(height: 4),
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white54, fontSize: 8),
-        ),
+        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 8)),
       ],
     );
   }
 
   // Call feature circle buttons (Mute, Speaker)
-  Widget _buildCallCircleButton(IconData icon, bool isActive, VoidCallback onTap) {
+  Widget _buildCallCircleButton(
+    IconData icon,
+    bool isActive,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -218,11 +241,7 @@ class CallView extends GetView<CallController> {
           color: isActive ? const Color(0xFFFF58D6) : const Color(0xFF221838),
           border: Border.all(color: Colors.white10),
         ),
-        child: Icon(
-          icon,
-          color: Colors.white,
-          size: 18,
-        ),
+        child: Icon(icon, color: Colors.white, size: 18),
       ),
     );
   }
@@ -263,14 +282,10 @@ class CallView extends GetView<CallController> {
               color: const Color(0xFFFF3B30).withOpacity(0.4),
               blurRadius: 12,
               spreadRadius: 2,
-            )
+            ),
           ],
         ),
-        child: const Icon(
-          Icons.call_end,
-          color: Colors.white,
-          size: 20,
-        ),
+        child: const Icon(Icons.call_end, color: Colors.white, size: 20),
       ),
     );
   }

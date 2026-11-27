@@ -15,98 +15,153 @@ class ChatView extends GetView<ChatController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Messages', style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.bold)),
+              const Text(
+                'Messages',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 34,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 6),
-              Text('${controller.conversations.length} conversations', style: const TextStyle(color: Colors.white70, fontSize: 16)),
+              Obx(
+                () => Text(
+                  '${controller.conversations.length} users',
+                  style: const TextStyle(color: Colors.white70, fontSize: 16),
+                ),
+              ),
               const SizedBox(height: 22),
               Expanded(
-                child: ListView.separated(
-                  itemCount: controller.conversations.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final convo = controller.conversations[index];
-                    return GestureDetector(
-                      onTap: () {
-                        Get.toNamed('/chat-detail', arguments: {
-                          'name': convo['name'] ?? '',
-                          'image': convo['avatar'] ?? '',
-                          'chat': '5 coins/min',
-                        });
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1B1632),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white12),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                        child: Row(
-                          children: [
-                            Stack(
-                              children: [
-                                CircleAvatar(
-                                  radius: 30,
-                                  backgroundColor: Colors.grey.shade800,
-                                  backgroundImage: NetworkImage(convo['avatar']),
-                                ),
-                                if (convo['online'] == true)
-                                  Positioned(
-                                    right: 0,
-                                    bottom: 2,
-                                    child: Container(
-                                      width: 14,
-                                      height: 14,
-                                      decoration: BoxDecoration(
-                                        color: Colors.green,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: const Color(0xFF0F0B21), width: 2),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(convo['name'], style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                                  const SizedBox(height: 6),
-                                  Text(convo['message'], style: const TextStyle(color: Colors.white70, fontSize: 14), overflow: TextOverflow.ellipsis),
-                                ],
-                              ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(convo['time'], style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                                const SizedBox(height: 10),
-                                if ((convo['unread'] as int) > 0)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFF58D6),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Text(
-                                      '${convo['unread']}',
-                                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-                                    ),
-                                  )
-                                else
-                                  const SizedBox(height: 22),
-                              ],
-                            ),
-                          ],
-                        ),
+                child: Obx(() {
+                  if (controller.isLoading.value) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: Color(0xFFFF58D6)),
+                    );
+                  }
+
+                  if (controller.errorMessage.value.isNotEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            controller.errorMessage.value,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: controller.fetchUsers,
+                            child: const Text('Retry'),
+                          ),
+                        ],
                       ),
                     );
-                  },
-                ),
+                  }
+
+                  if (controller.conversations.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'No users found.',
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    );
+                  }
+
+                  return ListView.separated(
+                    itemCount: controller.conversations.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final user = controller.conversations[index];
+                      final userId = int.tryParse(user['id'].toString()) ?? 0;
+                      final name = user['display_name']?.toString() ?? '';
+                      final email = user['email']?.toString() ?? '';
+                      final photo = controller.buildFullImageUrl(
+                        user['profile_photo']?.toString() ?? '',
+                      );
+                      final isOpening =
+                          controller.openingUserId.value == userId;
+
+                      return InkWell(
+                        onTap: isOpening
+                            ? null
+                            : () => controller.openChat(user),
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1B1632),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white12),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 30,
+                                backgroundColor: Colors.grey.shade800,
+                                backgroundImage: photo.isNotEmpty
+                                    ? NetworkImage(photo)
+                                    : null,
+                                child: photo.isEmpty
+                                    ? const Icon(
+                                        Icons.person,
+                                        color: Colors.white70,
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      name,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      email,
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 14,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (isOpening)
+                                const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Color(0xFFFF58D6),
+                                  ),
+                                )
+                              else
+                                const Icon(
+                                  Icons.chevron_right,
+                                  color: Colors.white54,
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                }),
               ),
             ],
           ),
-        )
+        ),
       ),
     );
   }

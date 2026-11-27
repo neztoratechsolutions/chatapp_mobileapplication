@@ -1,20 +1,20 @@
 import 'dart:async';
 import 'package:get/get.dart';
-import"package:flutter/material.dart";
-
+import "package:flutter/material.dart";
 
 class CallController extends GetxController {
   final creator = <String, String>{}.obs;
+  final callDetails = <String, dynamic>{}.obs;
   final callType = 'voice'.obs;
-  
+
   final isConnected = false.obs;
+  final callStatus = ''.obs;
   final duration = 0.obs;
   final isMuted = false.obs;
   final isSpeakerOn = false.obs;
   final balance = 500.obs;
 
   Timer? _callTimer;
-  Timer? _connectTimer;
 
   String get formattedDuration {
     final minutes = (duration.value ~/ 60).toString().padLeft(2, '0');
@@ -23,12 +23,18 @@ class CallController extends GetxController {
   }
 
   int get ratePerMin {
-    final rateStr = callType.value == 'video' 
-        ? (creator['video'] ?? '30') 
+    final rateStr = callType.value == 'video'
+        ? (creator['video'] ?? '30')
         : (creator['voice'] ?? '15');
     // Extract numbers from strings like "15 coins/min"
     final cleanStr = rateStr.replaceAll(RegExp(r'[^0-9]'), '');
     return int.tryParse(cleanStr) ?? (callType.value == 'video' ? 30 : 15);
+  }
+
+  String get callStatusLabel {
+    final status = callStatus.value.trim();
+    if (status.isEmpty) return '';
+    return '${status[0].toUpperCase()}${status.substring(1)}';
   }
 
   @override
@@ -42,28 +48,28 @@ class CallController extends GetxController {
       if (args['callType'] != null) {
         callType.value = args['callType'].toString();
       }
+      if (args['callDetails'] is Map) {
+        callDetails.addAll(Map<String, dynamic>.from(args['callDetails']));
+      }
     }
-    _startConnecting();
+    callStatus.value = (callDetails['status'] ?? '').toString();
+    isConnected.value = const {'connected', 'answered', 'in_progress'}
+        .contains(callStatus.value.toLowerCase());
+    duration.value =
+        int.tryParse(callDetails['duration']?.toString() ?? '') ?? 0;
+    if (isConnected.value) _startCallTimer();
   }
 
   @override
   void onClose() {
-    _connectTimer?.cancel();
     _callTimer?.cancel();
     super.onClose();
-  }
-
-  void _startConnecting() {
-    _connectTimer = Timer(const Duration(milliseconds: 1200), () {
-      isConnected.value = true;
-      _startCallTimer();
-    });
   }
 
   void _startCallTimer() {
     _callTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       duration.value++;
-      
+
       // Deduct coins every 60 seconds (1 minute)
       if (duration.value > 0 && duration.value % 60 == 0) {
         final currentRate = ratePerMin;
@@ -93,7 +99,6 @@ class CallController extends GetxController {
   }
 
   void hangUp() {
-    _connectTimer?.cancel();
     _callTimer?.cancel();
     Get.back();
   }

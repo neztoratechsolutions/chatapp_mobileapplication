@@ -37,6 +37,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
   bool isOnlineKnown = false;
   bool isVerified = false;
   bool isChatLoading = false;
+  bool isVoiceCallLoading = false;
   int followersCount = 0;
   int followingCount = 0;
   bool isFollowing = false;
@@ -205,6 +206,114 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         data?['chat_id'] ??
         data?['id'];
     return int.tryParse(value?.toString() ?? '');
+  }
+
+  Future<void> _startVoiceCall() async {
+    if (isVoiceCallLoading) return;
+
+    final receiverId = id > 0
+        ? id
+        : int.tryParse(widget.userId?.toString() ?? '') ?? 0;
+    if (receiverId <= 0) {
+      Get.snackbar(
+        'Unable to start call',
+        'Creator ID is not available.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    var callerId = await SessionService.getUserId();
+    if (!mounted) return;
+    if (callerId <= 0) callerId = SessionService.cachedUserId;
+    if (callerId <= 0) {
+      Get.snackbar(
+        'Login Required',
+        'Please log in to start a call.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    setState(() => isVoiceCallLoading = true);
+    try {
+      final url = ApiEndpoints.voiceCallsUrl;
+      final body = {
+        'customer_id': callerId,
+        'creator_id': receiverId,
+        'caller_id': callerId,
+        'receiver_id': receiverId,
+      };
+      final token = await SessionService.getToken();
+      if (!mounted) return;
+      final headers = {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+      print('[INITIATE VOICE CALL API] Request Method: POST');
+      print('[INITIATE VOICE CALL API] Request URL: $url');
+      print('[INITIATE VOICE CALL API] Request Body: $body');
+      final response = await _connect.post(url, body, headers: headers);
+      print('[INITIATE VOICE CALL API] Response Code: ${response.statusCode}');
+      final responseStatus = response.body is Map
+          ? response.body['status']
+          : null;
+      print('[INITIATE VOICE CALL API] Response Status: $responseStatus');
+      print('[INITIATE VOICE CALL API] Response Body: ${response.body}');
+
+      if (response.isOk) {
+        if (mounted) {
+          final callDetails = response.body is Map
+              ? Map<String, dynamic>.from(response.body)
+              : <String, dynamic>{};
+          Get.toNamed(
+            '/call',
+            arguments: {
+              'creator': currentCreatorMap,
+              'callType': 'voice',
+              'callDetails': callDetails,
+            },
+          );
+        }
+      } else {
+        final responseBody = response.body;
+        final message = responseBody is Map
+            ? (responseBody['message'] ??
+                      responseBody['detail'] ??
+                      responseBody['error'] ??
+                      'Could not start call.')
+                  .toString()
+            : (responseBody?.toString().trim().isNotEmpty == true
+                  ? responseBody.toString()
+                  : 'Could not start call.');
+        Get.snackbar(
+          'Call failed (${response.statusCode ?? 'no response'})',
+          message,
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: const Color(0xFF1F1834),
+          colorText: Colors.white,
+        );
+      }
+    } catch (e) {
+      print('[INITIATE VOICE CALL API] Error: $e');
+      Get.snackbar(
+        'Unable to start call',
+        'Something went wrong: $e',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => isVoiceCallLoading = false);
+      }
+    }
   }
 
   /// Helper to convert relative image paths (e.g. "uploads/xyz.jpg") to full URLs
@@ -1200,13 +1309,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                       Icons.call_rounded,
                       'Voice',
                       _formatRate(voiceCallAmount),
-                      onTap: () => Get.toNamed(
-                        '/call',
-                        arguments: {
-                          'creator': currentCreatorMap,
-                          'callType': 'voice',
-                        },
-                      ),
+                      onTap: isVoiceCallLoading ? null : _startVoiceCall,
                     ),
                     const SizedBox(width: 10),
                     _buildServiceCard(
