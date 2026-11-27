@@ -3,17 +3,13 @@ import 'package:get/get.dart';
 import '../../../core/api_endpoints.dart';
 import '../../../core/base_url.dart';
 import '../../../core/services/session_service.dart';
-import '../../customer dashboard/favorites/favorites_controller.dart';
+import '../favorites/favorites_controller.dart';
 
 class CreatorDetailsView extends StatefulWidget {
   final Map<String, String>? creator;
   final dynamic userId;
 
-  const CreatorDetailsView({
-    super.key,
-    this.creator,
-    this.userId,
-  });
+  const CreatorDetailsView({super.key, this.creator, this.userId});
 
   @override
   State<CreatorDetailsView> createState() => _CreatorDetailsViewState();
@@ -27,17 +23,20 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
 
   // Creator profile details (all dynamic from API)
   int id = 0;
-  String name = 'Creator';
+  String name = '';
   String email = '';
   String phone = '';
   String bio = '';
   String stateName = '';
   String gender = '';
-  String status = 'Active';
+  String status = '';
+  String language = '';
   String createdAt = '';
   String profilePhoto = '';
   bool isOnline = false;
+  bool isOnlineKnown = false;
   bool isVerified = false;
+  bool isChatLoading = false;
   int followersCount = 0;
   int followingCount = 0;
   bool isFollowing = false;
@@ -47,9 +46,9 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
   String referralCode = '';
 
   // Pricing (dynamic from API)
-  int chatAmount = 0;
-  int voiceCallAmount = 0;
-  int videoCallAmount = 0;
+  int? chatAmount;
+  int? voiceCallAmount;
+  int? videoCallAmount;
 
   // Gallery images
   List<String> galleryImages = [];
@@ -62,7 +61,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
     _fetchFullUserDetails();
     _fetchFollowStatus();
 
-    final targetUserId = id > 0 ? id : (widget.userId != null ? int.tryParse(widget.userId.toString()) ?? 0 : 0);
+    final targetUserId = id > 0
+        ? id
+        : (widget.userId != null
+              ? int.tryParse(widget.userId.toString()) ?? 0
+              : 0);
     if (targetUserId > 0) {
       _fetchPricingDetails(targetUserId);
       _fetchGallery(targetUserId);
@@ -70,13 +73,138 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
   }
 
   Future<void> _refreshAll() async {
-    final targetUserId = id > 0 ? id : (widget.userId != null ? int.tryParse(widget.userId.toString()) ?? 0 : 0);
+    final targetUserId = id > 0
+        ? id
+        : (widget.userId != null
+              ? int.tryParse(widget.userId.toString()) ?? 0
+              : 0);
     await Future.wait([
       _fetchFullUserDetails(),
       _fetchFollowStatus(),
       if (targetUserId > 0) _fetchPricingDetails(targetUserId),
       if (targetUserId > 0) _fetchGallery(targetUserId),
     ]);
+  }
+
+  Future<void> _openChat() async {
+    if (isChatLoading) return;
+
+    final otherUserId = id > 0
+        ? id
+        : int.tryParse(widget.userId?.toString() ?? '') ?? 0;
+    if (otherUserId <= 0) {
+      Get.snackbar(
+        'Unable to start chat',
+        'Creator ID is not available.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    var currentUserId = await SessionService.getUserId();
+    if (!mounted) return;
+    if (currentUserId <= 0) {
+      currentUserId = SessionService.cachedUserId;
+    }
+    if (currentUserId <= 0) {
+      Get.snackbar(
+        'Login Required',
+        'Please log in to start a chat.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    setState(() => isChatLoading = true);
+    try {
+      final url = ApiEndpoints.chatWithUrl(
+        otherUserId: otherUserId,
+        userId: currentUserId,
+      );
+      final token = await SessionService.getToken();
+      if (!mounted) return;
+      final headers = {
+        'Accept': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+      print('[CREATE CHAT API] Request Method: POST');
+      print('[CREATE CHAT API] Request URL: $url');
+      print('[CREATE CHAT API] Request Body: null');
+      final response = await _connect.post(url, null, headers: headers);
+      print('[CREATE CHAT API] Response Code: ${response.statusCode}');
+      print('[CREATE CHAT API] Response Body: ${response.body}');
+
+      if (response.isOk) {
+        final chatId = _extractChatId(response.body);
+        if (chatId == null) {
+          Get.snackbar(
+            'Unable to open chat',
+            'The chat API succeeded but did not return a chat ID.',
+            snackPosition: SnackPosition.BOTTOM,
+            backgroundColor: const Color(0xFF1F1834),
+            colorText: Colors.white,
+          );
+          return;
+        }
+        if (mounted) {
+          Get.toNamed(
+            '/chat-detail',
+            arguments: {...currentCreatorMap, 'chat_id': chatId.toString()},
+          );
+        }
+      } else {
+        final responseBody = response.body;
+        final message = responseBody is Map
+            ? (responseBody['message'] ??
+                      responseBody['detail'] ??
+                      responseBody['error'] ??
+                      'Could not start chat.')
+                  .toString()
+            : (responseBody?.toString().trim().isNotEmpty == true
+                  ? responseBody.toString()
+                  : 'Could not start chat.');
+        Get.snackbar(
+          'Chat failed (${response.statusCode ?? 'no response'})',
+          message,
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: const Color(0xFF1F1834),
+          colorText: Colors.white,
+        );
+      }
+    } catch (e) {
+      print('[CREATE CHAT API] Error: $e');
+      Get.snackbar(
+        'Unable to start chat',
+        'Something went wrong: $e',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => isChatLoading = false);
+      }
+    }
+  }
+
+  int? _extractChatId(dynamic body) {
+    if (body is! Map) return null;
+
+    final chat = body['chat'] is Map ? body['chat'] as Map : null;
+    final data = body['data'] is Map ? body['data'] as Map : null;
+    final value =
+        body['chat_id'] ??
+        body['id'] ??
+        chat?['chat_id'] ??
+        chat?['id'] ??
+        data?['chat_id'] ??
+        data?['id'];
+    return int.tryParse(value?.toString() ?? '');
   }
 
   /// Helper to convert relative image paths (e.g. "uploads/xyz.jpg") to full URLs
@@ -92,41 +220,69 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
     return '$cleanBase$cleanPath';
   }
 
+  bool? _parseBoolean(dynamic value) {
+    if (value is bool) return value;
+    if (value is num) {
+      if (value == 1) return true;
+      if (value == 0) return false;
+    }
+
+    final normalized = value?.toString().toLowerCase().trim();
+    if (normalized == 'true' || normalized == '1' || normalized == 'online') {
+      return true;
+    }
+    if (normalized == 'false' || normalized == '0' || normalized == 'offline') {
+      return false;
+    }
+    return null;
+  }
+
+  int? _parseRate(dynamic value) {
+    final raw = value?.toString().trim() ?? '';
+    if (raw.isEmpty) return null;
+    if (raw.toLowerCase() == 'free') return 0;
+
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    return digits.isEmpty ? null : int.tryParse(digits);
+  }
+
+  String _formatRate(int? amount) {
+    if (amount == null) return '';
+    return amount == 0 ? 'Free' : '₹$amount/min';
+  }
+
   /// Populate with data already available from arguments/card so screen has zero flicker
   void _populateInitialData() {
     if (widget.creator != null) {
       final c = widget.creator!;
       id = int.tryParse(c['id'] ?? c['user_id'] ?? '') ?? 0;
-      name = (c['name'] ?? c['display_name'] ?? 'Creator').toString().trim();
-      final rawPhoto = (c['profile_photo'] ?? c['image'] ?? '').toString().trim();
+      name = (c['name'] ?? c['display_name'] ?? '').toString().trim();
+      final rawPhoto = (c['profile_photo'] ?? c['image'] ?? '')
+          .toString()
+          .trim();
       profilePhoto = _buildFullImageUrl(rawPhoto);
       stateName = (c['state'] ?? '').toString().trim();
       gender = (c['gender'] ?? '').toString().trim();
       email = (c['email'] ?? '').toString().trim();
       phone = (c['phone'] ?? '').toString().trim();
-      status = (c['status'] ?? 'Active').toString().trim();
+      status = (c['status'] ?? '').toString().trim();
+      language = (c['language'] ?? '').toString().trim();
       createdAt = (c['created_at'] ?? '').toString().trim();
       bio = (c['bio'] ?? '').toString().trim();
-      isOnline = c['online'] == 'true' || c['is_online'] == 'true' || status.toLowerCase() == 'active';
+      final initialOnline = _parseBoolean(c['online'] ?? c['is_online']);
+      if (initialOnline != null) {
+        isOnline = initialOnline;
+        isOnlineKnown = true;
+      }
       if (c['is_following'] == 'true' || c['is_following'] == '1') {
         isFollowing = true;
       }
 
-      // Parse rates if passed
-      final rawChat = c['chat'] ?? c['chat_amount'] ?? '';
-      final cleanChat = rawChat.replaceAll(RegExp(r'[^0-9]'), '');
-      if (cleanChat.isNotEmpty) chatAmount = int.tryParse(cleanChat) ?? 0;
+      chatAmount = _parseRate(c['chat'] ?? c['chat_amount']);
+      voiceCallAmount = _parseRate(c['voice'] ?? c['voice_call_amount']);
+      videoCallAmount = _parseRate(c['video'] ?? c['video_call_amount']);
 
-      final rawVoice = c['voice'] ?? c['voice_call_amount'] ?? '';
-      final cleanVoice = rawVoice.replaceAll(RegExp(r'[^0-9]'), '');
-      if (cleanVoice.isNotEmpty) voiceCallAmount = int.tryParse(cleanVoice) ?? 0;
-
-      final rawVideo = c['video'] ?? c['video_call_amount'] ?? '';
-      final cleanVideo = rawVideo.replaceAll(RegExp(r'[^0-9]'), '');
-      if (cleanVideo.isNotEmpty) videoCallAmount = int.tryParse(cleanVideo) ?? 0;
-
-      final rawRating = c['rating'] ?? '';
-      averageRating = double.tryParse(rawRating) ?? 0;
+      averageRating = double.tryParse(c['rating'] ?? '') ?? 0;
     }
 
     if (widget.userId != null) {
@@ -136,7 +292,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
 
   /// Fetch full user details from GET /users/{user_id}
   Future<void> _fetchFullUserDetails() async {
-    final targetUserId = id > 0 ? id : (widget.userId != null ? int.tryParse(widget.userId.toString()) ?? 0 : 0);
+    final targetUserId = id > 0
+        ? id
+        : (widget.userId != null
+              ? int.tryParse(widget.userId.toString()) ?? 0
+              : 0);
     if (targetUserId <= 0) {
       setState(() => isLoading = false);
       return;
@@ -153,7 +313,9 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
       Response response = await _connect.get(url, headers: headers);
 
       // Retry with trailing slash if needed
-      if (response.statusCode == 404 || response.statusCode == 301 || response.statusCode == 307) {
+      if (response.statusCode == 404 ||
+          response.statusCode == 301 ||
+          response.statusCode == 307) {
         final queryIndex = url.indexOf('?');
         final base = queryIndex != -1 ? url.substring(0, queryIndex) : url;
         final query = queryIndex != -1 ? url.substring(queryIndex) : '';
@@ -164,7 +326,8 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         }
       }
 
-      if ((response.statusCode == 200 || response.statusCode == 201) && response.body != null) {
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          response.body != null) {
         Map<String, dynamic> data = {};
         if (response.body is Map) {
           final resMap = response.body as Map;
@@ -178,20 +341,34 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         if (mounted) {
           setState(() {
             id = int.tryParse(data['id']?.toString() ?? '') ?? targetUserId;
-            name = (data['display_name'] ?? data['name'] ?? name).toString().trim();
+            name = (data['display_name'] ?? data['name'] ?? name)
+                .toString()
+                .trim();
             email = (data['email'] ?? email).toString().trim();
             phone = (data['phone'] ?? phone).toString().trim();
             bio = (data['bio'] ?? bio).toString().trim();
-            referralCode = (data['referral_code'] ?? referralCode).toString().trim();
+            referralCode = (data['referral_code'] ?? referralCode)
+                .toString()
+                .trim();
             gender = (data['gender'] ?? gender).toString().trim();
             status = (data['status'] ?? status).toString().trim();
+            language = (data['language'] ?? language).toString().trim();
             createdAt = (data['created_at'] ?? createdAt).toString().trim();
-            isOnline = data['is_online'] == true || status.toLowerCase() == 'active';
+            final parsedOnline = _parseBoolean(data['is_online']);
+            if (parsedOnline != null) {
+              isOnline = parsedOnline;
+              isOnlineKnown = true;
+            }
             isVerified = data['is_verified'] == true;
-            followersCount = int.tryParse(data['followers_count']?.toString() ?? '') ?? followersCount;
-            followingCount = int.tryParse(data['following_count']?.toString() ?? '') ?? followingCount;
+            followersCount =
+                int.tryParse(data['followers_count']?.toString() ?? '') ??
+                followersCount;
+            followingCount =
+                int.tryParse(data['following_count']?.toString() ?? '') ??
+                followingCount;
             if (data['is_following'] != null) {
-              isFollowing = data['is_following'] == true ||
+              isFollowing =
+                  data['is_following'] == true ||
                   data['is_following'] == 1 ||
                   data['is_following'].toString().toLowerCase() == 'true' ||
                   data['is_following'].toString().toLowerCase() == 'following';
@@ -200,7 +377,9 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
             // State resolution
             if (data['state'] != null) {
               if (data['state'] is Map) {
-                stateName = (data['state']['name'] ?? stateName).toString().trim();
+                stateName = (data['state']['name'] ?? stateName)
+                    .toString()
+                    .trim();
               } else {
                 stateName = data['state'].toString().trim();
               }
@@ -217,16 +396,22 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
             // Reviews
             if (data['reviews'] != null && data['reviews'] is Map) {
               final r = data['reviews'] as Map;
-              averageRating = double.tryParse(r['average_rating']?.toString() ?? '') ?? averageRating;
-              totalReviews = int.tryParse(r['total_reviews']?.toString() ?? '') ?? totalReviews;
+              averageRating =
+                  double.tryParse(r['average_rating']?.toString() ?? '') ??
+                  averageRating;
+              totalReviews =
+                  int.tryParse(r['total_reviews']?.toString() ?? '') ??
+                  totalReviews;
             }
 
             // Pricing
             if (data['pricing'] != null && data['pricing'] is Map) {
               final p = data['pricing'] as Map;
-              chatAmount = int.tryParse(p['chat_amount']?.toString() ?? '') ?? chatAmount;
-              voiceCallAmount = int.tryParse(p['voice_call_amount']?.toString() ?? '') ?? voiceCallAmount;
-              videoCallAmount = int.tryParse(p['video_call_amount']?.toString() ?? '') ?? videoCallAmount;
+              chatAmount = _parseRate(p['chat_amount']) ?? chatAmount;
+              voiceCallAmount =
+                  _parseRate(p['voice_call_amount']) ?? voiceCallAmount;
+              videoCallAmount =
+                  _parseRate(p['video_call_amount']) ?? videoCallAmount;
             }
 
             // Gallery
@@ -278,23 +463,25 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
           final map = response.body as Map;
           if (map['data'] != null && map['data'] is Map) {
             dataMap = Map<String, dynamic>.from(map['data']);
-          } else if (map['data'] != null && map['data'] is List && (map['data'] as List).isNotEmpty) {
+          } else if (map['data'] != null &&
+              map['data'] is List &&
+              (map['data'] as List).isNotEmpty) {
             dataMap = Map<String, dynamic>.from((map['data'] as List).first);
           } else {
             dataMap = Map<String, dynamic>.from(map);
           }
-        } else if (response.body is List && (response.body as List).isNotEmpty) {
+        } else if (response.body is List &&
+            (response.body as List).isNotEmpty) {
           dataMap = Map<String, dynamic>.from((response.body as List).first);
         }
 
         if (dataMap != null && mounted) {
           setState(() {
-            final c = int.tryParse(dataMap!['chat_amount']?.toString() ?? '');
-            if (c != null && c > 0) chatAmount = c;
-            final v = int.tryParse(dataMap!['voice_call_amount']?.toString() ?? '');
-            if (v != null && v > 0) voiceCallAmount = v;
-            final vid = int.tryParse(dataMap!['video_call_amount']?.toString() ?? '');
-            if (vid != null && vid > 0) videoCallAmount = vid;
+            chatAmount = _parseRate(dataMap!['chat_amount']) ?? chatAmount;
+            voiceCallAmount =
+                _parseRate(dataMap!['voice_call_amount']) ?? voiceCallAmount;
+            videoCallAmount =
+                _parseRate(dataMap!['video_call_amount']) ?? videoCallAmount;
           });
         }
       }
@@ -321,7 +508,8 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         final List<String> loaded = [];
         for (final item in rawList) {
           if (item is Map) {
-            final photo = (item['photo'] ?? item['image'] ?? item['file'] ?? '').toString();
+            final photo = (item['photo'] ?? item['image'] ?? item['file'] ?? '')
+                .toString();
             final fullUrl = _buildFullImageUrl(photo);
             if (fullUrl.isNotEmpty && !loaded.contains(fullUrl)) {
               loaded.add(fullUrl);
@@ -343,7 +531,9 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
   Future<void> _fetchFollowStatus() async {
     final targetFollowingId = id > 0
         ? id
-        : (widget.userId != null ? int.tryParse(widget.userId.toString()) ?? 0 : 0);
+        : (widget.userId != null
+              ? int.tryParse(widget.userId.toString()) ?? 0
+              : 0);
     if (targetFollowingId <= 0) return;
 
     int currentFollowerId = await SessionService.getUserId();
@@ -365,21 +555,24 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
 
       Response response = await _connect.get(url, headers: headers);
 
-      if ((response.statusCode == 200 || response.statusCode == 201) && response.body != null) {
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          response.body != null) {
         bool following = false;
         final resBody = response.body;
 
         if (resBody is Map) {
-          final statusStr = (resBody['follow_status'] ??
-                  resBody['status'] ??
-                  resBody['data']?['follow_status'] ??
-                  resBody['data']?['status'] ??
-                  '')
-              .toString()
-              .toLowerCase()
-              .trim();
+          final statusStr =
+              (resBody['follow_status'] ??
+                      resBody['status'] ??
+                      resBody['data']?['follow_status'] ??
+                      resBody['data']?['status'] ??
+                      '')
+                  .toString()
+                  .toLowerCase()
+                  .trim();
 
-          final isFollowingBool = resBody['is_following'] ??
+          final isFollowingBool =
+              resBody['is_following'] ??
               resBody['following'] ??
               resBody['data']?['is_following'];
 
@@ -414,7 +607,9 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
   Future<void> _handleFollow() async {
     final targetFollowingId = id > 0
         ? id
-        : (widget.userId != null ? int.tryParse(widget.userId.toString()) ?? 0 : 0);
+        : (widget.userId != null
+              ? int.tryParse(widget.userId.toString()) ?? 0
+              : 0);
 
     if (targetFollowingId <= 0) {
       Get.snackbar(
@@ -473,8 +668,12 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
 
       Response response = await _connect.post(url, body, headers: headers);
 
-      if (response.statusCode == 404 || response.statusCode == 301 || response.statusCode == 307) {
-        final altUrl = url.endsWith('/') ? url.substring(0, url.length - 1) : '$url/';
+      if (response.statusCode == 404 ||
+          response.statusCode == 301 ||
+          response.statusCode == 307) {
+        final altUrl = url.endsWith('/')
+            ? url.substring(0, url.length - 1)
+            : '$url/';
         final retryRes = await _connect.post(altUrl, body, headers: headers);
         if (retryRes.statusCode != null && retryRes.statusCode != 404) {
           response = retryRes;
@@ -499,7 +698,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
       } else {
         String msg = 'Failed to follow $name';
         if (response.body is Map) {
-          msg = response.body['message'] ?? response.body['detail'] ?? response.body['error'] ?? msg;
+          msg =
+              response.body['message'] ??
+              response.body['detail'] ??
+              response.body['error'] ??
+              msg;
         }
         Get.snackbar(
           'Notice',
@@ -526,36 +729,44 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
 
   /// Map representation for navigating to chat and call
   Map<String, String> get currentCreatorMap => {
-        'id': id.toString(),
-        'user_id': id.toString(),
-        'name': name,
-        'display_name': name,
-        'image': profilePhoto,
-        'profile_photo': profilePhoto,
-        'state': stateName,
-        'gender': gender,
-        'email': email,
-        'phone': phone,
-        'bio': bio,
-        'status': status,
-        'language': stateName.toLowerCase().contains('tamil')
-            ? 'Tamil'
-            : (stateName.toLowerCase().contains('karna') ? 'Kannada' : 'English'),
-        'rating': averageRating > 0 ? averageRating.toStringAsFixed(1) : 'New',
-        'followers': followersCount.toString(),
-        'chat': chatAmount > 0 ? '₹$chatAmount/min' : 'Free',
-        'voice': voiceCallAmount > 0 ? '₹$voiceCallAmount/min' : 'Free',
-        'video': videoCallAmount > 0 ? '₹$videoCallAmount/min' : 'Free',
-        'online': isOnline ? 'true' : 'false',
-      };
+    'id': id.toString(),
+    'user_id': id.toString(),
+    'name': name,
+    'display_name': name,
+    'image': profilePhoto,
+    'profile_photo': profilePhoto,
+    'state': stateName,
+    'gender': gender,
+    'email': email,
+    'phone': phone,
+    'bio': bio,
+    'status': status,
+    'language': language,
+    'rating': averageRating > 0 ? averageRating.toStringAsFixed(1) : '',
+    'followers': followersCount.toString(),
+    'chat': _formatRate(chatAmount),
+    'voice': _formatRate(voiceCallAmount),
+    'video': _formatRate(videoCallAmount),
+    'online': isOnlineKnown ? isOnline.toString() : '',
+  };
 
   String _formatCreatedDate(String rawDate) {
     if (rawDate.isEmpty) return '';
     try {
       final dt = DateTime.parse(rawDate);
       final months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
       ];
       return '${months[dt.month - 1]} ${dt.day}, ${dt.year}';
     } catch (_) {
@@ -581,7 +792,9 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
           backgroundColor: const Color(0xFF1F1834),
           onRefresh: _refreshAll,
           child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -598,14 +811,20 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                       const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFFF58D6)),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFFFF58D6),
+                        ),
                       ),
                     const SizedBox(width: 8),
                     Obx(() {
-                      final isFav = favoritesController.isFavorite(id.toString()) ||
+                      final isFav =
+                          favoritesController.isFavorite(id.toString()) ||
                           favoritesController.isFavorite(name);
                       return IconButton(
-                        onPressed: () => favoritesController.toggleFavorite(currentCreatorMap),
+                        onPressed: () => favoritesController.toggleFavorite(
+                          currentCreatorMap,
+                        ),
                         icon: Icon(
                           isFav ? Icons.favorite : Icons.favorite_border,
                           color: isFav ? Colors.red : Colors.white70,
@@ -614,7 +833,10 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                     }),
                     IconButton(
                       onPressed: () => Get.toNamed('/rewards'),
-                      icon: const Icon(Icons.card_giftcard, color: Colors.white70),
+                      icon: const Icon(
+                        Icons.card_giftcard,
+                        color: Colors.white70,
+                      ),
                     ),
                   ],
                 ),
@@ -643,33 +865,42 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                                 ? Image.network(
                                     profilePhoto,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => _buildInitialAvatar(initial),
+                                    errorBuilder: (_, __, ___) =>
+                                        _buildInitialAvatar(initial),
                                   )
                                 : _buildInitialAvatar(initial),
                           ),
                           // Online / Offline Indicator Beacon
-                          Positioned(
-                            bottom: 12,
-                            right: 12,
-                            child: Container(
-                              width: 20,
-                              height: 20,
-                              decoration: BoxDecoration(
-                                color: isOnline ? const Color(0xFF00E676) : Colors.grey,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2.5),
-                                boxShadow: isOnline
-                                    ? [
-                                        BoxShadow(
-                                          color: const Color(0xFF00E676).withOpacity(0.6),
-                                          blurRadius: 8,
-                                          spreadRadius: 2,
-                                        ),
-                                      ]
-                                    : null,
+                          if (isOnlineKnown)
+                            Positioned(
+                              bottom: 12,
+                              right: 12,
+                              child: Container(
+                                width: 20,
+                                height: 20,
+                                decoration: BoxDecoration(
+                                  color: isOnline
+                                      ? const Color(0xFF00E676)
+                                      : Colors.grey,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2.5,
+                                  ),
+                                  boxShadow: isOnline
+                                      ? [
+                                          BoxShadow(
+                                            color: const Color(
+                                              0xFF00E676,
+                                            ).withOpacity(0.6),
+                                            blurRadius: 8,
+                                            spreadRadius: 2,
+                                          ),
+                                        ]
+                                      : null,
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -697,7 +928,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                       ),
                       if (isVerified) ...[
                         const SizedBox(width: 8),
-                        const Icon(Icons.verified_rounded, color: Color(0xFF00E676), size: 24),
+                        const Icon(
+                          Icons.verified_rounded,
+                          color: Color(0xFF00E676),
+                          size: 24,
+                        ),
                       ],
                     ],
                   ),
@@ -710,7 +945,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                     gender.isNotEmpty && stateName.isNotEmpty
                         ? '$stateName · $gender'
                         : (stateName.isNotEmpty ? stateName : gender),
-                    style: const TextStyle(color: Colors.white70, fontSize: 14, height: 1.4),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -719,35 +958,64 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.star_rounded, color: Color(0xFFFFD700), size: 20),
-                    const SizedBox(width: 6),
-                    Text(
-                      averageRating > 0 ? averageRating.toStringAsFixed(1) : 'New',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
-                    ),
-                    const SizedBox(width: 14),
-                    Text(
-                      totalReviews > 0
-                          ? '$totalReviews reviews'
-                          : (followersCount > 0 ? '$followersCount followers' : 'Creator #$id'),
-                      style: const TextStyle(color: Colors.white70, fontSize: 14),
-                    ),
-                    const SizedBox(width: 14),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: isOnline ? const Color(0xFF00E676).withOpacity(0.18) : Colors.white10,
-                        borderRadius: BorderRadius.circular(10),
+                    if (averageRating > 0) ...[
+                      const Icon(
+                        Icons.star_rounded,
+                        color: Color(0xFFFFD700),
+                        size: 20,
                       ),
-                      child: Text(
-                        status.isNotEmpty ? status : (isOnline ? 'Online' : 'Offline'),
-                        style: TextStyle(
-                          color: isOnline ? const Color(0xFF00E676) : Colors.white54,
-                          fontSize: 12,
+                      const SizedBox(width: 6),
+                      Text(
+                        averageRating.toStringAsFixed(1),
+                        style: const TextStyle(
+                          color: Colors.white,
                           fontWeight: FontWeight.bold,
+                          fontSize: 15,
                         ),
                       ),
-                    ),
+                    ],
+                    if (totalReviews > 0 || followersCount > 0) ...[
+                      if (averageRating > 0) const SizedBox(width: 14),
+                      Text(
+                        totalReviews > 0
+                            ? '$totalReviews reviews'
+                            : '$followersCount followers',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                    if (status.isNotEmpty || isOnlineKnown) ...[
+                      if (averageRating > 0 ||
+                          totalReviews > 0 ||
+                          followersCount > 0)
+                        const SizedBox(width: 14),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isOnline
+                              ? const Color(0xFF00E676).withOpacity(0.18)
+                              : Colors.white10,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          status.isNotEmpty
+                              ? status
+                              : (isOnline ? 'Online' : 'Offline'),
+                          style: TextStyle(
+                            color: isOnline
+                                ? const Color(0xFF00E676)
+                                : Colors.white54,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -756,7 +1024,10 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                 if (bio.isNotEmpty) ...[
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 16,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF1F1834),
                       borderRadius: BorderRadius.circular(24),
@@ -764,7 +1035,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                     ),
                     child: Text(
                       bio,
-                      style: const TextStyle(color: Colors.white70, height: 1.6, fontSize: 14),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        height: 1.6,
+                        fontSize: 14,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -788,27 +1063,39 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                                 ),
                               )
                             : Icon(
-                                isFollowing ? Icons.check_circle_rounded : Icons.person_add_rounded,
+                                isFollowing
+                                    ? Icons.check_circle_rounded
+                                    : Icons.person_add_rounded,
                                 size: 18,
                                 color: Colors.white,
                               ),
                         label: Text(
                           isFollowing ? 'Following' : 'Follow',
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: isFollowing ? const Color(0xFF2E2450) : accent,
+                          backgroundColor: isFollowing
+                              ? const Color(0xFF2E2450)
+                              : accent,
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Obx(() {
-                      final isFav = favoritesController.isFavorite(id.toString()) ||
+                      final isFav =
+                          favoritesController.isFavorite(id.toString()) ||
                           favoritesController.isFavorite(name);
                       return GestureDetector(
-                        onTap: () => favoritesController.toggleFavorite(currentCreatorMap),
+                        onTap: () => favoritesController.toggleFavorite(
+                          currentCreatorMap,
+                        ),
                         child: _buildCircleAction(
                           isFav ? Icons.favorite : Icons.favorite_border,
                           color: isFav ? Colors.red : Colors.white70,
@@ -838,24 +1125,38 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                     children: [
                       const Text(
                         'About Creator',
-                        style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 14),
                       if (stateName.isNotEmpty)
-                        _buildInfoRow(Icons.location_on_outlined, 'State', stateName),
+                        _buildInfoRow(
+                          Icons.location_on_outlined,
+                          'State',
+                          stateName,
+                        ),
                       if (gender.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         _buildInfoRow(
-                          gender.toLowerCase() == 'female' ? Icons.female : Icons.male,
+                          gender.toLowerCase() == 'female'
+                              ? Icons.female
+                              : Icons.male,
                           'Gender',
                           gender,
                         ),
                       ],
                       if (status.isNotEmpty) ...[
                         const SizedBox(height: 10),
-                        _buildInfoRow(Icons.verified_user_outlined, 'Status', status),
+                        _buildInfoRow(
+                          Icons.verified_user_outlined,
+                          'Status',
+                          status,
+                        ),
                       ],
-                      if (phone.isNotEmpty && phone != '0000000000') ...[
+                      if (phone.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         _buildInfoRow(Icons.phone_outlined, 'Phone', phone),
                       ],
@@ -879,7 +1180,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                 // Services & Pricing Cards (Chat, Voice, Video)
                 const Text(
                   'Services & Rates',
-                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -887,22 +1192,34 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                     _buildServiceCard(
                       Icons.chat_bubble_outline_rounded,
                       'Chat',
-                      chatAmount > 0 ? '₹$chatAmount/min' : 'Free',
-                      onTap: () => Get.toNamed('/chat-detail', arguments: currentCreatorMap),
+                      _formatRate(chatAmount),
+                      onTap: isChatLoading ? null : _openChat,
                     ),
                     const SizedBox(width: 10),
                     _buildServiceCard(
                       Icons.call_rounded,
                       'Voice',
-                      voiceCallAmount > 0 ? '₹$voiceCallAmount/min' : 'Free',
-                      onTap: () => Get.toNamed('/call', arguments: {'creator': currentCreatorMap, 'callType': 'voice'}),
+                      _formatRate(voiceCallAmount),
+                      onTap: () => Get.toNamed(
+                        '/call',
+                        arguments: {
+                          'creator': currentCreatorMap,
+                          'callType': 'voice',
+                        },
+                      ),
                     ),
                     const SizedBox(width: 10),
                     _buildServiceCard(
                       Icons.videocam_rounded,
                       'Video',
-                      videoCallAmount > 0 ? '₹$videoCallAmount/min' : 'Free',
-                      onTap: () => Get.toNamed('/call', arguments: {'creator': currentCreatorMap, 'callType': 'video'}),
+                      _formatRate(videoCallAmount),
+                      onTap: () => Get.toNamed(
+                        '/call',
+                        arguments: {
+                          'creator': currentCreatorMap,
+                          'callType': 'video',
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -914,7 +1231,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                   children: [
                     Text(
                       'Gallery (${galleryImages.length})',
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     if (galleryImages.isNotEmpty)
                       const Text(
@@ -946,7 +1267,10 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => Container(
                                   color: const Color(0xFF1F1834),
-                                  child: const Icon(Icons.broken_image, color: Colors.white24),
+                                  child: const Icon(
+                                    Icons.broken_image,
+                                    color: Colors.white24,
+                                  ),
                                 ),
                               ),
                             ),
@@ -966,7 +1290,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                     ),
                     child: const Column(
                       children: [
-                        Icon(Icons.photo_library_outlined, color: Colors.white38, size: 32),
+                        Icon(
+                          Icons.photo_library_outlined,
+                          color: Colors.white38,
+                          size: 32,
+                        ),
                         SizedBox(height: 8),
                         Text(
                           'No gallery photos uploaded yet',
@@ -998,7 +1326,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -1035,7 +1367,12 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
     );
   }
 
-  Widget _buildServiceCard(IconData icon, String title, String rateText, {VoidCallback? onTap}) {
+  Widget _buildServiceCard(
+    IconData icon,
+    String title,
+    String rateText, {
+    VoidCallback? onTap,
+  }) {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -1061,14 +1398,24 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
               const SizedBox(height: 10),
               Text(
                 title,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                rateText,
-                style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
-                textAlign: TextAlign.center,
-              ),
+              if (rateText.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  rateText,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ],
           ),
         ),
@@ -1087,10 +1434,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: Image.network(
-                imageUrl,
-                fit: BoxFit.contain,
-              ),
+              child: Image.network(imageUrl, fit: BoxFit.contain),
             ),
             Positioned(
               top: 10,

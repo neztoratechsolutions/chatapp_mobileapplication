@@ -44,6 +44,10 @@ class ApiEndpoints {
   static String get pricingDetailsUrl => '${BaseUrl.baseUrl}$pricingDetails';
   static String get followDetailsUrl => '${BaseUrl.baseUrl}$followDetails';
   static String followDetailUrl(dynamic followId) => '${BaseUrl.baseUrl}follow-details/$followId';
+  static String chatWithUrl({required dynamic otherUserId, required dynamic userId}) =>
+      '${BaseUrl.baseUrl}chats/with/$otherUserId?user_id=$userId';
+  static String chatMessagesUrl({required dynamic chatId, required dynamic userId}) =>
+      '${BaseUrl.baseUrl}chats/$chatId/messages?user_id=$userId';
   static String followStatusUrl({required dynamic followerId, required dynamic followingId}) =>
       '${BaseUrl.baseUrl}follow-details/status?follower_id=$followerId&following_id=$followingId';
   static String userFollowDetailsUrl(dynamic userId) => '${BaseUrl.baseUrl}follow-details/user/$userId';

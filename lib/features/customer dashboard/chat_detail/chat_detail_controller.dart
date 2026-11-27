@@ -1,32 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/api_endpoints.dart';
+import '../../../core/services/session_service.dart';
 
 class ChatDetailController extends GetxController {
+  final GetConnect _connect = GetConnect();
   final creator = <String, String>{}.obs;
   final messageController = TextEditingController();
   final scrollController = ScrollController();
-
-  final messages = <Map<String, dynamic>>[
-    {
-      'sender': 'creator',
-      'text': 'Hey! How are you? 😊',
-      'time': '10:00 AM',
-    },
-    {
-      'sender': 'user',
-      'text': 'Hi! I\'m good, you?',
-      'time': '10:01 AM',
-    },
-    {
-      'sender': 'creator',
-      'text': 'Doing great! (chat c1)',
-      'time': '10:02 AM',
-    },
-  ].obs;
+  final messages = <Map<String, dynamic>>[].obs;
+  final isSending = false.obs;
 
   @override
   void onInit() {
     super.onInit();
+    _connect.timeout = const Duration(seconds: 20);
     if (Get.arguments != null) {
       creator.addAll(Map<String, String>.from(Get.arguments));
     }
@@ -43,41 +31,95 @@ class ChatDetailController extends GetxController {
     super.onClose();
   }
 
-  void sendMessage() {
+  Future<void> sendMessage() async {
+    if (isSending.value) return;
+
     final text = messageController.text.trim();
     if (text.isEmpty) return;
 
-    messageController.clear();
-    
-    final timeStr = _formatTime(DateTime.now());
-    messages.add({
-      'sender': 'user',
-      'text': text,
-      'time': timeStr,
-    });
+    final chatId = int.tryParse(creator['chat_id'] ?? '') ?? 0;
+    if (chatId <= 0) {
+      _showSendError('Chat ID is not available. Reopen the chat and try again.');
+      return;
+    }
 
-    _scrollToBottom();
+    isSending.value = true;
+    try {
+      var userId = await SessionService.getUserId();
+      if (userId <= 0) userId = SessionService.cachedUserId;
+      if (userId <= 0) {
+        _showSendError('Please log in to send messages.');
+        return;
+      }
 
-    // Mock response from creator
-    Future.delayed(const Duration(milliseconds: 1500), () {
-      final responseText = _getMockResponse(text);
+      final url = ApiEndpoints.chatMessagesUrl(
+        chatId: chatId,
+        userId: userId,
+      );
+      final token = await SessionService.getToken();
+      final headers = {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+      final body = {'message': text};
+
+      print('[SEND CHAT MESSAGE API] Request Method: POST');
+      print('[SEND CHAT MESSAGE API] Request URL: $url');
+      print('[SEND CHAT MESSAGE API] Request Body: $body');
+      final response = await _connect.post(url, body, headers: headers);
+      print('[SEND CHAT MESSAGE API] Response Code: ${response.statusCode}');
+      print('[SEND CHAT MESSAGE API] Response Body: ${response.body}');
+
+      if (!response.isOk) {
+        final responseBody = response.body;
+        final message = responseBody is Map
+            ? (responseBody['message'] ??
+                    responseBody['detail'] ??
+                    responseBody['error'] ??
+                    'Could not send message.')
+                .toString()
+            : (responseBody?.toString().trim().isNotEmpty == true
+                ? responseBody.toString()
+                : 'Could not send message.');
+        _showSendError(message);
+        return;
+      }
+
+      messageController.clear();
       messages.add({
-        'sender': 'creator',
-        'text': responseText,
+        'sender': 'user',
+        'text': text,
         'time': _formatTime(DateTime.now()),
       });
       _scrollToBottom();
-    });
+    } catch (e) {
+      print('[SEND CHAT MESSAGE API] Error: $e');
+      _showSendError('Could not send message: $e');
+    } finally {
+      isSending.value = false;
+    }
+  }
+
+  void _showSendError(String message) {
+    Get.snackbar(
+      'Message failed',
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: const Color(0xFF1F1834),
+      colorText: Colors.white,
+    );
   }
 
   void _scrollToBottom() {
-    if (scrollController.hasClients) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!scrollController.hasClients) return;
       scrollController.animateTo(
-        scrollController.position.maxScrollExtent + 100, // small buffer
+        scrollController.position.maxScrollExtent + 100,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
       );
-    }
+    });
   }
 
   String _formatTime(DateTime dateTime) {
@@ -87,16 +129,4 @@ class ChatDetailController extends GetxController {
     return '$hour:$minute $period';
   }
 
-  String _getMockResponse(String userMsg) {
-    final msg = userMsg.toLowerCase();
-    if (msg.contains('hello') || msg.contains('hi') || msg.contains('hey')) {
-      return 'Hello there! So glad you messaged me! 😊';
-    } else if (msg.contains('how are you') || msg.contains('how active')) {
-      return 'I\'m doing wonderful, just chatting with some amazing people like you! How is your day going? ✨';
-    } else if (msg.contains('price') || msg.contains('coin')) {
-      return 'Chatting is only ${creator['chat'] ?? '5 coins/msg'}. Let\'s talk more! 🪙';
-    } else {
-      return 'That sounds super interesting! Tell me more about it. 💬';
-    }
-  }
 }

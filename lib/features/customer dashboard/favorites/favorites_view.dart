@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'favorites_controller.dart';
-import '../../creator_dashboard/creators/creator_details_view.dart';
+import '../creators/creator_details_view.dart';
 
 class FavoritesView extends GetView<FavoritesController> {
   const FavoritesView({super.key});

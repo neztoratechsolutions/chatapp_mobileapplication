@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'following_controller.dart';
-import '../../creator_dashboard/creators/creator_details_view.dart';
+import '../creators/creator_details_view.dart';
 
 class FollowingView extends GetView<FollowingController> {
   const FollowingView({super.key});
