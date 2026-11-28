@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'core/services/app_settings_controller.dart';
+import 'features/support/customer_support_view.dart';
 import 'features/auth/forget_password/forget_password_binding.dart';
 import 'features/auth/forget_password/forget_password_view.dart';
 import 'features/auth/otp/otp_binding.dart';
@@ -52,6 +54,7 @@ import 'core/services/session_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SessionService.init();
+  Get.put(AppSettingsController(), permanent: true);
 
   String initialRoute = '/login';
   if (SessionService.cachedIsLoggedIn) {
@@ -75,16 +78,18 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'VeloraLive',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8D32F0)),
-        scaffoldBackgroundColor: const Color(0xFF0F0B21),
-      ),
-      initialRoute: initialRoute,
-      getPages: [
+    final appSettings = Get.find<AppSettingsController>();
+    return Obx(
+      () => GetMaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: appSettings.appName,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8D32F0)),
+          scaffoldBackgroundColor: const Color(0xFF0F0B21),
+        ),
+        initialRoute: initialRoute,
+        getPages: [
         GetPage(
           name: '/login',
           page: () => const LoginView(),
@@ -205,7 +210,12 @@ class MyApp extends StatelessWidget {
           page: () => const InboxView(),
           binding: InboxBinding(),
         ),
-      ],
+        GetPage(
+          name: '/customer-support',
+          page: () => const CustomerSupportView(),
+        ),
+        ],
+      ),
     );
   }
 }

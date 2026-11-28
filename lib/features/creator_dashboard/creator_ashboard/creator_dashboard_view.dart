@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/widgets/app_brand.dart';
 import 'creator_dashboard_controller.dart';
 
 class CreatorDashboardView extends GetView<CreatorDashboardController> {
@@ -22,39 +23,34 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
+                        const AppBrand(
+                          logoSize: 38,
+                          maxNameWidth: 150,
+                          nameStyle: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         Row(
                           children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  colors: [Color(0xFFFF58D6), Color(0xFF8D32F0)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
+                            IconButton(
+                              tooltip: 'Customer support',
+                              icon: const Icon(
+                                Icons.support_agent_rounded,
+                                color: Colors.white70,
                               ),
+                              onPressed: () =>
+                                  Get.toNamed('/customer-support'),
                             ),
-                            const SizedBox(width: 12),
-                            RichText(
-                              text: const TextSpan(
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Roboto',
-                                ),
-                                children: [
-                                  TextSpan(text: 'Velora', style: TextStyle(color: Colors.white)),
-                                  TextSpan(text: 'Creator', style: TextStyle(color: Color(0xFFFF58D6))),
-                                ],
+                            IconButton(
+                              icon: const Icon(
+                                Icons.logout_rounded,
+                                color: Colors.white70,
                               ),
+                              onPressed: controller.confirmLogout,
                             ),
                           ],
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.logout_rounded, color: Colors.white70),
-                          onPressed: controller.confirmLogout,
                         ),
                       ],
                     ),

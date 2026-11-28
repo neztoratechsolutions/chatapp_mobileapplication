@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/services/app_settings_controller.dart';
 import 'login_controller.dart';
 
 class LoginView extends GetView<LoginController> {
@@ -48,10 +49,18 @@ class LoginView extends GetView<LoginController> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Sign in to continue to VeloraLive',
-                  style: TextStyle(color: Colors.white70, fontSize: 16),
-                ),
+                Obx(() {
+                  final appName = Get.find<AppSettingsController>().appName;
+                  return Text(
+                    appName.isEmpty
+                        ? 'Sign in to continue'
+                        : 'Sign in to continue to $appName',
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 16,
+                    ),
+                  );
+                }),
                 const SizedBox(height: 32),
                 Container(
                   padding: const EdgeInsets.all(24),

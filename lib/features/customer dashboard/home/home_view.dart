@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/widgets/app_brand.dart';
 import '../creators/creator_details_view.dart';
 import 'home_controller.dart';
 
@@ -9,6 +10,8 @@ class HomeView extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     const accent = Color(0xFFFF58D6);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final showSecondaryActions = screenWidth >= 430;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F0B21),
@@ -24,52 +27,30 @@ class HomeView extends GetView<HomeController> {
               // 1. App Bar Header
               Row(
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF8D32F0), Color(0xFFFF58D6)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.flash_on_rounded, color: Colors.white, size: 22),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'Velora',
-                    style: TextStyle(
+                  AppBrand(
+                    logoSize: 38,
+                    maxNameWidth:
+                        (screenWidth * 0.34).clamp(90.0, 155.0).toDouble(),
+                    nameStyle: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
-                      fontSize: 22,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Text(
-                    'Live',
-                    style: TextStyle(
-                      color: Color(0xFFFF58D6),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 22,
-                      letterSpacing: -0.5,
+                      fontSize: 19,
+                      letterSpacing: -0.4,
                     ),
                   ),
                   const Spacer(),
-                  IconButton(
-                    onPressed: () => Get.toNamed('/search'),
-                    icon: const Icon(Icons.search_rounded, color: Colors.white70, size: 22),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  IconButton(
-                    onPressed: () => Get.toNamed('/rewards'),
-                    icon: const Icon(Icons.card_giftcard_rounded, color: Colors.white70, size: 22),
-                    visualDensity: VisualDensity.compact,
-                  ),
+                  if (showSecondaryActions) ...[
+                    IconButton(
+                      onPressed: () => Get.toNamed('/search'),
+                      icon: const Icon(Icons.search_rounded, color: Colors.white70, size: 22),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    IconButton(
+                      onPressed: () => Get.toNamed('/rewards'),
+                      icon: const Icon(Icons.card_giftcard_rounded, color: Colors.white70, size: 22),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
                   IconButton(
                     onPressed: () => Get.toNamed('/notifications'),
                     icon: const Icon(Icons.notifications_none_rounded, color: Colors.white70, size: 22),

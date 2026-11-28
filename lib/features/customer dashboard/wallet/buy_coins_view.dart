@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/widgets/app_brand.dart';
 import 'wallet_controller.dart';
 
 class BuyCoinsView extends GetView<WalletController> {
@@ -10,7 +11,8 @@ class BuyCoinsView extends GetView<WalletController> {
     const accentColor = Color(0xFFFF58D6);
     const darkBg = Color(0xFF0F0B21);
     const cardBg = Color(0xFF1B1632);
-    final showHeaderActions = MediaQuery.sizeOf(context).width >= 460;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final showHeaderActions = screenWidth >= 460;
 
     return Scaffold(
       backgroundColor: darkBg,
@@ -34,32 +36,9 @@ class BuyCoinsView extends GetView<WalletController> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF8D32F0), Color(0xFFFF58D6)],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Velora',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                  const Text(
-                    'Live',
-                    style: TextStyle(
-                      color: Color(0xFFFF58D6),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
+                  AppBrand(
+                    logoSize: 32,
+                    maxNameWidth: (screenWidth * 0.32).clamp(84.0, 150.0).toDouble(),
                   ),
                   const Spacer(),
                   if (showHeaderActions) ...[

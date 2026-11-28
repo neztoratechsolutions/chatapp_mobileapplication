@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/widgets/app_brand.dart';
 import 'inbox_controller.dart';
 
 class InboxView extends GetView<InboxController> {
@@ -19,39 +20,33 @@ class InboxView extends GetView<InboxController> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  const AppBrand(
+                    logoSize: 38,
+                    maxNameWidth: 150,
+                    nameStyle: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   Row(
                     children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: [Color(0xFFFF58D6), Color(0xFF8D32F0)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                      IconButton(
+                        tooltip: 'Customer support',
+                        icon: const Icon(
+                          Icons.support_agent_rounded,
+                          color: Colors.white70,
                         ),
+                        onPressed: () => Get.toNamed('/customer-support'),
                       ),
-                      const SizedBox(width: 12),
-                      RichText(
-                        text: const TextSpan(
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Roboto',
-                          ),
-                          children: [
-                            TextSpan(text: 'Velora', style: TextStyle(color: Colors.white)),
-                            TextSpan(text: 'Creator', style: TextStyle(color: Color(0xFFFF58D6))),
-                          ],
+                      IconButton(
+                        icon: const Icon(
+                          Icons.logout_rounded,
+                          color: Colors.white70,
                         ),
+                        onPressed: controller.confirmLogout,
                       ),
                     ],
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.logout_rounded, color: Colors.white70),
-                    onPressed: controller.confirmLogout,
                   ),
                 ],
               ),
@@ -64,7 +59,10 @@ class InboxView extends GetView<InboxController> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
                     decoration: BoxDecoration(
                       color: controller.isOnline.value
                           ? const Color(0xFF0F3223)
@@ -113,10 +111,12 @@ class InboxView extends GetView<InboxController> {
                             boxShadow: controller.isOnline.value
                                 ? [
                                     BoxShadow(
-                                      color: const Color(0xFF00C853).withOpacity(0.5),
+                                      color: const Color(
+                                        0xFF00C853,
+                                      ).withOpacity(0.5),
                                       blurRadius: 6,
                                       spreadRadius: 2,
-                                    )
+                                    ),
                                   ]
                                 : null,
                           ),
@@ -138,13 +138,19 @@ class InboxView extends GetView<InboxController> {
                       const SizedBox(width: 12),
                       _buildTabItem('Inbox', Icons.chat_bubble_outline_rounded),
                       const SizedBox(width: 12),
-                      _buildTabItem('Profile Setup', Icons.person_outline_rounded),
+                      _buildTabItem(
+                        'Profile Setup',
+                        Icons.person_outline_rounded,
+                      ),
                       const SizedBox(width: 12),
                       _buildTabItem('KYC', Icons.verified_user_outlined),
                       const SizedBox(width: 12),
                       _buildTabItem('Gallery', Icons.image_outlined),
                       const SizedBox(width: 12),
-                      _buildTabItem('Pricing', Icons.account_balance_wallet_outlined),
+                      _buildTabItem(
+                        'Pricing',
+                        Icons.account_balance_wallet_outlined,
+                      ),
                       const SizedBox(width: 12),
                       _buildTabItem('Earnings', Icons.bar_chart_rounded),
                       const SizedBox(width: 12),
@@ -168,10 +174,7 @@ class InboxView extends GetView<InboxController> {
               const SizedBox(height: 6),
               const Text(
                 'Customer conversations',
-                style: TextStyle(
-                  color: Colors.white60,
-                  fontSize: 15,
-                ),
+                style: TextStyle(color: Colors.white60, fontSize: 15),
               ),
               const SizedBox(height: 24),
 
@@ -186,19 +189,27 @@ class InboxView extends GetView<InboxController> {
                     final convo = controller.conversations[index];
                     return GestureDetector(
                       onTap: () {
-                        Get.toNamed('/chat-detail', arguments: {
-                          'name': convo['name'] ?? '',
-                          'image': convo['avatar'] ?? '',
-                          'chat': '5 coins/min',
-                        });
+                        Get.toNamed(
+                          '/chat-detail',
+                          arguments: {
+                            'name': convo['name'] ?? '',
+                            'image': convo['avatar'] ?? '',
+                            'chat': '5 coins/min',
+                          },
+                        );
                       },
                       child: Container(
                         decoration: BoxDecoration(
                           color: const Color(0xFF120F26).withOpacity(0.4),
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: Colors.white.withOpacity(0.08)),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.08),
+                          ),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 16,
+                        ),
                         child: Row(
                           children: [
                             CircleAvatar(
@@ -247,7 +258,10 @@ class InboxView extends GetView<InboxController> {
                                 // Display unread badge if any
                                 if (convo['unread'] > 0)
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFFF58D6),
                                       borderRadius: BorderRadius.circular(12),

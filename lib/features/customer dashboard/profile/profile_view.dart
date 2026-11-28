@@ -222,6 +222,8 @@ class ProfileView extends GetView<ProfileController> {
                                   Get.toNamed('/following');
                                 } else if (item['title'] == 'Settings') {
                                   Get.toNamed('/settings');
+                                } else if (item['title'] == 'Customer Support') {
+                                  Get.toNamed('/customer-support');
                                 } else if (item['title'] == 'Notifications') {
                                   Get.toNamed('/notifications');
                                 } else if (item['title'] == 'Rewards & Check-in') {

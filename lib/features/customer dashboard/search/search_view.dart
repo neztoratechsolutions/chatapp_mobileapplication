@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide SearchController;
 import 'package:get/get.dart';
+import '../../../core/widgets/app_brand.dart';
 import 'search_controller.dart';
 import '../creators/creator_details_view.dart';
 
@@ -9,6 +10,7 @@ class SearchView extends GetView<SearchController> {
   @override
   Widget build(BuildContext context) {
     final accentColor = const Color(0xFFFF58D6);
+    final screenWidth = MediaQuery.sizeOf(context).width;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F0B21),
@@ -26,36 +28,16 @@ class SearchView extends GetView<SearchController> {
                     icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
                   ),
                   const SizedBox(width: 4),
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(colors: [Color(0xFF8D32F0), Color(0xFFFF58D6)]),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Velora',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                  const Text(
-                    'Live',
-                    style: TextStyle(
-                      color: Color(0xFFFF58D6),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
+                  AppBrand(
+                    logoSize: 32,
+                    maxNameWidth: (screenWidth * 0.31).clamp(84.0, 145.0).toDouble(),
                   ),
                   const Spacer(),
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(Icons.card_giftcard, color: Colors.white70, size: 22),
-                  ),
+                  if (screenWidth >= 440)
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(Icons.card_giftcard, color: Colors.white70, size: 22),
+                    ),
                   IconButton(
                     onPressed: () {},
                     icon: const Icon(Icons.notifications_none, color: Colors.white70, size: 22),

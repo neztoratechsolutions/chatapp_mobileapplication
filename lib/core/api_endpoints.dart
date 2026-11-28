@@ -21,6 +21,7 @@ class ApiEndpoints {
   static const String favorites = 'favorites/';
   static const String creators = 'creators/';
   static const String quickPacks = 'quick-packs/';
+  static const String appSettings = 'app-settings/';
 
   static String get statesUrl => '${BaseUrl.baseUrl}$states';
   static String get creatorsUrl => '${BaseUrl.baseUrl}$creators';
@@ -55,6 +56,7 @@ class ApiEndpoints {
   static String userFollowDetailsUrl(dynamic userId) => '${BaseUrl.baseUrl}follow-details/user/$userId';
   static String get favoritesUrl => '${BaseUrl.baseUrl}$favorites';
   static String get quickPacksUrl => '${BaseUrl.baseUrl}$quickPacks';
+  static String get appSettingsUrl => '${BaseUrl.baseUrl}$appSettings';
   static String customerFavoritesUrl(dynamic customerId) => '${BaseUrl.baseUrl}$favorites$customerId';
   static String userPricingUrl(dynamic userId) => '${BaseUrl.baseUrl}pricing-details/user/$userId';
   static String pricingIdUrl(dynamic pricingId) => '${BaseUrl.baseUrl}pricing-details/$pricingId';

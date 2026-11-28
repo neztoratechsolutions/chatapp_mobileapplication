@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/services/app_settings_controller.dart';
+import '../../../core/widgets/app_brand.dart';
 import 'rewards_controller.dart';
 
 class RewardsView extends GetView<RewardsController> {
@@ -10,7 +12,8 @@ class RewardsView extends GetView<RewardsController> {
     const accentColor = Color(0xFFFF58D6);
     const darkBg = Color(0xFF0F0B21);
     const cardBg = Color(0xFF17132F);
-    final showHeaderActions = MediaQuery.sizeOf(context).width >= 460;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final showHeaderActions = screenWidth >= 460;
 
     return Scaffold(
       backgroundColor: darkBg,
@@ -46,32 +49,9 @@ class RewardsView extends GetView<RewardsController> {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF8D32F0), Color(0xFFFF58D6)],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Velora',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                  const Text(
-                    'Live',
-                    style: TextStyle(
-                      color: Color(0xFFFF58D6),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
+                  AppBrand(
+                    logoSize: 32,
+                    maxNameWidth: (screenWidth * 0.32).clamp(84.0, 150.0).toDouble(),
                   ),
                   const Spacer(),
                   if (showHeaderActions) ...[
@@ -233,7 +213,7 @@ class RewardsView extends GetView<RewardsController> {
                                       ),
                                     ),
                                     const SizedBox(width: 12),
-                                    const Expanded(
+                                    Expanded(
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
@@ -423,7 +403,7 @@ class RewardsView extends GetView<RewardsController> {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -436,13 +416,20 @@ class RewardsView extends GetView<RewardsController> {
                                     ),
                                   ),
                                   SizedBox(height: 3),
-                                  Text(
-                                    'Bring your friends to Velora',
-                                    style: TextStyle(
-                                      color: Colors.white54,
-                                      fontSize: 12,
-                                    ),
-                                  ),
+                                  Obx(() {
+                                    final appName =
+                                        Get.find<AppSettingsController>()
+                                            .appName;
+                                    return Text(
+                                      appName.isEmpty
+                                          ? 'Bring your friends to our community'
+                                          : 'Bring your friends to $appName',
+                                      style: const TextStyle(
+                                        color: Colors.white54,
+                                        fontSize: 12,
+                                      ),
+                                    );
+                                  }),
                                 ],
                               ),
                             ),
