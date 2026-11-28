@@ -10,20 +10,40 @@ class RewardsView extends GetView<RewardsController> {
     const accentColor = Color(0xFFFF58D6);
     const darkBg = Color(0xFF0F0B21);
     const cardBg = Color(0xFF17132F);
+    final showHeaderActions = MediaQuery.sizeOf(context).width >= 460;
 
     return Scaffold(
       backgroundColor: darkBg,
-      body: SafeArea(
-        child: Column(
-          children: [
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF17102F),
+              Color(0xFF0F0B21),
+              Color(0xFF090815),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
             // Top App Bar (consistent with other views)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8.0,
+                vertical: 10.0,
+              ),
               child: Row(
                 children: [
                   IconButton(
                     onPressed: () => Get.back(),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+                    icon: const Icon(
+                      Icons.arrow_back,
+                      color: Colors.white,
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 4),
                   Container(
@@ -54,19 +74,33 @@ class RewardsView extends GetView<RewardsController> {
                     ),
                   ),
                   const Spacer(),
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(Icons.search_outlined, color: Colors.white70, size: 22),
-                  ),
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(Icons.card_giftcard_outlined, color: Colors.white70, size: 22),
-                  ),
+                  if (showHeaderActions) ...[
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(
+                        Icons.search_outlined,
+                        color: Colors.white70,
+                        size: 22,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(
+                        Icons.card_giftcard_outlined,
+                        color: Colors.white70,
+                        size: 22,
+                      ),
+                    ),
+                  ],
                   Stack(
                     children: [
                       IconButton(
                         onPressed: () => Get.toNamed('/notifications'),
-                        icon: const Icon(Icons.notifications_none, color: Colors.white70, size: 22),
+                        icon: const Icon(
+                          Icons.notifications_none,
+                          color: Colors.white70,
+                          size: 22,
+                        ),
                       ),
                       Positioned(
                         right: 12,
@@ -84,36 +118,41 @@ class RewardsView extends GetView<RewardsController> {
                   ),
                   const SizedBox(width: 4),
                   // Coin Balance Pill
-                  Obx(() => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFB300), Color(0xFFFF6F00)],
+                  Obx(
+                    () => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
                       ),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFF6F00).withOpacity(0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFB300), Color(0xFFFF6F00)],
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        _buildSingleCoin(size: 14),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${controller.balance.value}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                            color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFF6F00).withOpacity(0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          _buildSingleCoin(size: 14),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${controller.balance.value ?? '—'}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  )),
+                  ),
                   const SizedBox(width: 8),
                 ],
               ),
@@ -127,161 +166,336 @@ class RewardsView extends GetView<RewardsController> {
                 children: [
                   const SizedBox(height: 12),
 
-                  // 1. Daily Check-In Card
-                  Obx(() => Container(
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white12),
-                    ),
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Header
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.local_fire_department,
-                              color: Color(0xFFFF58D6),
-                              size: 24,
-                            ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Daily Check-In',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
+                  // Daily streak
+                  Obx(
+                    () => Container(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF30205A), Color(0xFF17132F)],
                         ),
-                        const SizedBox(height: 20),
-                        
-                        // Days list (row of 7 day elements)
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final double spacing = 6.0;
-                            final double totalSpacing = spacing * 6;
-                            final double itemWidth = (constraints.maxWidth - totalSpacing) / 7;
-                            
-                            return Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: List.generate(7, (index) {
-                                final int dayNum = index + 1;
-                                final int rewardCoins = controller.checkInRewards[dayNum] ?? 10;
-                                final bool isClaimed = controller.claimedDays[dayNum] ?? false;
-                                // Day 4 is current day in the mock design
-                                final bool isCurrent = dayNum == 4;
-                                
-                                return _buildDayPill(
-                                  dayNum: dayNum,
-                                  coins: rewardCoins,
-                                  isClaimed: isClaimed,
-                                  isCurrent: isCurrent,
-                                  width: itemWidth,
-                                );
-                              }),
-                            );
-                          },
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                          color: const Color(0xFFB36BFF).withOpacity(0.35),
                         ),
-                        const SizedBox(height: 22),
-
-                        // Claim Button
-                        InkWell(
-                          onTap: controller.isTodayClaimed.value ? null : () => controller.claimToday(),
-                          borderRadius: BorderRadius.circular(24),
-                          child: Container(
-                            height: 48,
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: controller.isTodayClaimed.value
-                                    ? [const Color(0xFFEA4DFF).withOpacity(0.6), const Color(0xFFFF58D6).withOpacity(0.6)]
-                                    : [const Color(0xFFEA4DFF), const Color(0xFFFF58D6)],
-                              ),
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: controller.isTodayClaimed.value
-                                  ? []
-                                  : [
-                                      BoxShadow(
-                                        color: const Color(0xFFFF58D6).withOpacity(0.4),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                            ),
-                            child: Center(
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    controller.isTodayClaimed.value ? 'Claimed ✓' : 'Claim Reward',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                ],
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF9555FF).withOpacity(0.12),
+                            blurRadius: 28,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned(
+                            right: -24,
+                            top: -34,
+                            child: Container(
+                              width: 140,
+                              height: 140,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    const Color(0xFFFF58D6).withOpacity(0.22),
+                                    const Color(0xFFFF58D6).withOpacity(0),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 46,
+                                      height: 46,
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFF9555FF),
+                                            Color(0xFFFF58D6),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: const Icon(
+                                        Icons.local_fire_department_rounded,
+                                        color: Colors.white,
+                                        size: 25,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    const Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Daily streak',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 19,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          SizedBox(height: 3),
+                                          Text(
+                                            'Check in every day for more coins',
+                                            style: TextStyle(
+                                              color: Colors.white60,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 7,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.08),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: Colors.white.withOpacity(0.1),
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'DAY 4 / 7',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 22),
+                                const Text(
+                                  'Your rewards',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: List.generate(7, (index) {
+                                      final dayNum = index + 1;
+                                      return Padding(
+                                        padding: EdgeInsets.only(
+                                          right: dayNum == 7 ? 0 : 9,
+                                        ),
+                                        child: _buildDayPill(
+                                          dayNum: dayNum,
+                                          coins:
+                                              controller.checkInRewards[dayNum] ??
+                                              10,
+                                          isClaimed:
+                                              controller.claimedDays[dayNum] ??
+                                              false,
+                                          isCurrent: dayNum == 4,
+                                          width: 62,
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                InkWell(
+                                  onTap: controller.isTodayClaimed.value
+                                      ? null
+                                      : controller.claimToday,
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: Container(
+                                    height: 52,
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: controller.isTodayClaimed.value
+                                            ? [
+                                                const Color(0xFF9555FF)
+                                                    .withOpacity(0.55),
+                                                const Color(0xFFFF58D6)
+                                                    .withOpacity(0.55),
+                                              ]
+                                            : const [
+                                                Color(0xFF9555FF),
+                                                Color(0xFFFF58D6),
+                                              ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(18),
+                                      boxShadow:
+                                          controller.isTodayClaimed.value
+                                          ? null
+                                          : [
+                                              BoxShadow(
+                                                color: accentColor.withOpacity(
+                                                  0.25,
+                                                ),
+                                                blurRadius: 18,
+                                                offset: const Offset(0, 6),
+                                              ),
+                                            ],
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          controller.isTodayClaimed.value
+                                              ? Icons.check_circle_outline
+                                              : Icons.bolt_rounded,
+                                          color: Colors.white,
+                                          size: 19,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          controller.isTodayClaimed.value
+                                              ? 'Reward claimed'
+                                              : "Claim today's reward",
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  )),
+                  ),
 
                   const SizedBox(height: 18),
 
                   // 2. Referral Program Card
                   Container(
                     decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white12),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF211A42), Color(0xFF17132F)],
+                      ),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: const Color(0xFF9555FF).withOpacity(0.25),
+                      ),
                     ),
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Header
                         Row(
                           children: [
-                            const Icon(
-                              Icons.people_outline,
-                              color: Color(0xFFFF58D6),
-                              size: 24,
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFFFF58D6,
+                                ).withOpacity(0.14),
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: const Icon(
+                                Icons.group_add_rounded,
+                                color: Color(0xFFFF8AE1),
+                                size: 23,
+                              ),
                             ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Referral Program',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Invite & earn',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SizedBox(height: 3),
+                                  Text(
+                                    'Bring your friends to Velora',
+                                    style: TextStyle(
+                                      color: Colors.white54,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFFFFB300,
+                                ).withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Icon(
+                                    Icons.monetization_on_rounded,
+                                    color: Color(0xFFFFC857),
+                                    size: 15,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    '500',
+                                    style: TextStyle(
+                                      color: Color(0xFFFFD56F),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 18),
                         const Text(
                           'Get 500 coins for each friend who joins.',
                           style: TextStyle(
                             color: Colors.white70,
-                            fontSize: 14,
+                            fontSize: 13,
+                            height: 1.4,
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        
-                        // Referral URL bar with Copy button inside
+                        const SizedBox(height: 14),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0F0B21),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white10),
+                            color: const Color(0xFF0F0B21).withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.08),
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -301,10 +515,16 @@ class RewardsView extends GetView<RewardsController> {
                                 onTap: () => controller.copyReferral(),
                                 borderRadius: BorderRadius.circular(16),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 10,
+                                  ),
                                   decoration: BoxDecoration(
                                     gradient: const LinearGradient(
-                                      colors: [Color(0xFFEA4DFF), Color(0xFFFF58D6)],
+                                      colors: [
+                                        Color(0xFFEA4DFF),
+                                        Color(0xFFFF58D6),
+                                      ],
                                     ),
                                     borderRadius: BorderRadius.circular(16),
                                   ),
@@ -322,20 +542,26 @@ class RewardsView extends GetView<RewardsController> {
                           ),
                         ),
                         const SizedBox(height: 16),
-
-                        // Stats Footer
-                        Row(
-                          children: [
-                            const Icon(Icons.link_outlined, color: Colors.white38, size: 18),
-                            const SizedBox(width: 8),
-                            Obx(() => Text(
-                              '${controller.friendsJoined.value} friends joined · ${controller.coinsEarned.value} coins earned',
-                              style: const TextStyle(
-                                color: Colors.white38,
-                                fontSize: 12,
+                        Obx(
+                          () => Row(
+                            children: [
+                              Expanded(
+                                child: _buildReferralStat(
+                                  icon: Icons.people_alt_outlined,
+                                  value: '${controller.friendsJoined.value}',
+                                  label: 'Friends joined',
+                                ),
                               ),
-                            )),
-                          ],
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _buildReferralStat(
+                                  icon: Icons.savings_outlined,
+                                  value: '${controller.coinsEarned.value}',
+                                  label: 'Coins earned',
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -343,21 +569,23 @@ class RewardsView extends GetView<RewardsController> {
 
                   const SizedBox(height: 18),
 
-                  // 3. Achievement Badges section
-                  Row(
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.emoji_events_outlined,
-                        color: Color(0xFFFF58D6),
-                        size: 24,
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'Achievement Badges',
+                      Text(
+                        'Achievements',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Unlock badges as you explore',
+                        style: TextStyle(
+                          color: Colors.white54,
+                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -365,95 +593,185 @@ class RewardsView extends GetView<RewardsController> {
                   const SizedBox(height: 14),
 
                   // Badges grid
-                  Obx(() => GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: controller.achievements.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 1.15,
-                    ),
-                    itemBuilder: (context, index) {
-                      final badge = controller.achievements[index];
-                      final bool isUnlocked = badge['isUnlocked'] as bool;
-                      
-                      return InkWell(
-                        onTap: () => controller.showBadgeDetails(badge),
-                        borderRadius: BorderRadius.circular(24),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: isUnlocked ? Colors.white12 : Colors.white.withOpacity(0.05),
+                  Obx(
+                    () => GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: controller.achievements.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            childAspectRatio: 1.15,
+                          ),
+                      itemBuilder: (context, index) {
+                        final badge = controller.achievements[index];
+                        final bool isUnlocked = badge['isUnlocked'] as bool;
+
+                        return InkWell(
+                          onTap: () => controller.showBadgeDetails(badge),
+                          borderRadius: BorderRadius.circular(24),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: isUnlocked
+                                    ? [
+                                        const Color(0xFF2C2052),
+                                        cardBg,
+                                      ]
+                                    : [
+                                        const Color(0xFF1B1928),
+                                        const Color(0xFF13111E),
+                                      ],
+                              ),
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                color: isUnlocked
+                                    ? const Color(0xFF9555FF).withOpacity(0.32)
+                                    : Colors.white.withOpacity(0.06),
+                              ),
+                              boxShadow: isUnlocked
+                                  ? [
+                                      BoxShadow(
+                                        color: const Color(
+                                          0xFF9555FF,
+                                        ).withOpacity(0.08),
+                                        blurRadius: 18,
+                                        offset: const Offset(0, 7),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 14,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                // Badge circular icon
+                                Container(
+                                  width: 54,
+                                  height: 54,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: LinearGradient(
+                                      colors: isUnlocked
+                                          ? [
+                                              const Color(0xFF9555FF),
+                                              const Color(0xFFFF58D6),
+                                            ]
+                                          : [
+                                              Colors.grey.shade800,
+                                              Colors.grey.shade900,
+                                            ],
+                                    ),
+                                    boxShadow: isUnlocked
+                                        ? [
+                                            BoxShadow(
+                                              color: const Color(
+                                                0xFFFF58D6,
+                                              ).withOpacity(0.2),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ]
+                                        : [],
+                                  ),
+                                  child: Icon(
+                                    badge['icon'] as IconData,
+                                    color: isUnlocked
+                                        ? Colors.white
+                                        : Colors.white24,
+                                    size: 27,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  badge['title'] as String,
+                                  style: TextStyle(
+                                    color: isUnlocked
+                                        ? Colors.white
+                                        : Colors.white54,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  badge['desc'] as String,
+                                  style: const TextStyle(
+                                    color: Colors.white38,
+                                    fontSize: 10,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
                             ),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              // Badge circular icon
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: LinearGradient(
-                                    colors: isUnlocked
-                                        ? [const Color(0xFF9555FF), const Color(0xFFFF58D6)]
-                                        : [Colors.grey.shade800, Colors.grey.shade900],
-                                  ),
-                                  boxShadow: isUnlocked
-                                      ? [
-                                          BoxShadow(
-                                            color: const Color(0xFFFF58D6).withOpacity(0.2),
-                                            blurRadius: 6,
-                                            offset: const Offset(0, 2),
-                                          )
-                                        ]
-                                      : [],
-                                ),
-                                child: Icon(
-                                  badge['icon'] as IconData,
-                                  color: isUnlocked ? Colors.white : Colors.white24,
-                                  size: 24,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                badge['title'] as String,
-                                style: TextStyle(
-                                  color: isUnlocked ? Colors.white : Colors.white54,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                                textAlign: TextAlign.center,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                badge['desc'] as String,
-                                style: const TextStyle(
-                                  color: Colors.white38,
-                                  fontSize: 11,
-                                ),
-                                textAlign: TextAlign.center,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  )),
+                        );
+                      },
+                    ),
+                  ),
                   const SizedBox(height: 32),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    ),
+    );
+  }
+
+  Widget _buildReferralStat({
+    required IconData icon,
+    required String value,
+    required String label,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.045),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: Colors.white.withOpacity(0.06)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: const Color(0xFFFF8AE1), size: 17),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white54,
+                    fontSize: 9,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -470,7 +788,7 @@ class RewardsView extends GetView<RewardsController> {
     final Color textColor = isCurrent
         ? Colors.white
         : (isClaimed ? const Color(0xFF00E676) : Colors.white70);
-    
+
     final Color dayLabelColor = isCurrent
         ? Colors.white.withOpacity(0.8)
         : (isClaimed ? const Color(0x9900E676) : Colors.white30);
@@ -489,15 +807,15 @@ class RewardsView extends GetView<RewardsController> {
             : null,
         color: isCurrent
             ? null
-            : (isClaimed 
-                ? const Color(0x1F00E676) // transparent green
-                : const Color(0xFF1D1936).withOpacity(0.4)),
+            : (isClaimed
+                  ? const Color(0x1F00E676) // transparent green
+                  : const Color(0xFF1D1936).withOpacity(0.4)),
         border: Border.all(
           color: isCurrent
               ? Colors.transparent
-              : (isClaimed 
-                  ? const Color(0x3300E676)
-                  : Colors.white.withOpacity(0.08)),
+              : (isClaimed
+                    ? const Color(0x3300E676)
+                    : Colors.white.withOpacity(0.08)),
           width: 1,
         ),
       ),
@@ -556,10 +874,7 @@ class RewardsView extends GetView<RewardsController> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFFFD54F),
-            Color(0xFFFFB300),
-          ],
+          colors: [Color(0xFFFFD54F), Color(0xFFFFB300)],
         ),
         border: Border.all(color: const Color(0xFF5D4037), width: 1.0),
         boxShadow: [

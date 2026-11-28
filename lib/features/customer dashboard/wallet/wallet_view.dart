@@ -10,6 +10,7 @@ class WalletView extends GetView<WalletController> {
     const accentColor = Color(0xFFFF58D6);
     const darkBg = Color(0xFF0F0B21);
     const cardBg = Color(0xFF1B1632);
+    final showHeaderActions = MediaQuery.sizeOf(context).width >= 460;
 
     return Scaffold(
       backgroundColor: darkBg,
@@ -54,14 +55,16 @@ class WalletView extends GetView<WalletController> {
                     ),
                   ),
                   const Spacer(),
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(Icons.search_outlined, color: Colors.white70, size: 22),
-                  ),
-                  IconButton(
-                    onPressed: () {},
-                    icon: const Icon(Icons.card_giftcard_outlined, color: Colors.white70, size: 22),
-                  ),
+                  if (showHeaderActions) ...[
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(Icons.search_outlined, color: Colors.white70, size: 22),
+                    ),
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(Icons.card_giftcard_outlined, color: Colors.white70, size: 22),
+                    ),
+                  ],
                   Stack(
                     children: [
                       IconButton(
@@ -104,7 +107,7 @@ class WalletView extends GetView<WalletController> {
                         _buildSingleCoin(size: 14),
                         const SizedBox(width: 6),
                         Text(
-                          '${controller.balance.value}',
+                          '${controller.balance.value ?? '—'}',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
@@ -163,21 +166,41 @@ class WalletView extends GetView<WalletController> {
                   const SizedBox(height: 16),
 
                   // Quick Packs Grid
-                  Obx(() => GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: controller.coinPacks.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 14,
-                      mainAxisSpacing: 18,
-                      childAspectRatio: 1.15,
-                    ),
-                    itemBuilder: (context, index) {
-                      final pack = controller.coinPacks[index];
-                      return _buildPackCard(pack, cardBg, accentColor);
-                    },
-                  )),
+                  Obx(() {
+                    if (controller.isLoadingPacks.value) {
+                      return const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(
+                          child: CircularProgressIndicator(color: accentColor),
+                        ),
+                      );
+                    }
+                    if (controller.packsError.value.isNotEmpty) {
+                      return _buildPackMessage(
+                        controller.packsError.value,
+                        onRetry: controller.fetchQuickPacks,
+                      );
+                    }
+                    if (controller.coinPacks.isEmpty) {
+                      return _buildPackMessage('No quick packs are available right now.');
+                    }
+
+                    return ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: controller.coinPacks.length,
+                      // gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      //   crossAxisCount: 2,
+                      //   crossAxisSpacing: 14,
+                      //   mainAxisSpacing: 18,
+                      //   childAspectRatio: 1.15,
+                      // ),
+                      itemBuilder: (context, index) {
+                        final pack = controller.coinPacks[index];
+                        return _buildPackCard(pack, cardBg, accentColor);
+                      },
+                    );
+                  }),
 
                   const SizedBox(height: 28),
 
@@ -192,95 +215,19 @@ class WalletView extends GetView<WalletController> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Recent Activity List
-                  Obx(() => ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: controller.transactions.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final tx = controller.transactions[index];
-                      final isCredit = tx['isCredit'] as bool;
-                      return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: cardBg,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white.withOpacity(0.05)),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: darkBg,
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Icon(
-                                isCredit
-                                    ? Icons.arrow_downward_rounded
-                                    : Icons.arrow_upward_rounded,
-                                color: isCredit ? Colors.green : Colors.redAccent,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    tx['title'] as String,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    tx['subtitle'] as String,
-                                    style: const TextStyle(
-                                      color: Colors.white54,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Row(
-                                  children: [
-                                    _buildSingleCoin(size: 12),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      tx['amount'] as String,
-                                      style: TextStyle(
-                                        color: isCredit ? Colors.green : Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  tx['time'] as String,
-                                  style: const TextStyle(
-                                    color: Colors.white30,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  )),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'No transaction history is available.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white54),
+                    ),
+                  ),
                   const SizedBox(height: 32),
                 ],
               ),
@@ -351,30 +298,25 @@ class WalletView extends GetView<WalletController> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Obx(() => Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      _buildDoubleCoin(size: 32),
-                      const SizedBox(width: 14),
-                      Text(
-                        '${controller.balance.value}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 40,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.5,
+                  Obx(() {
+                    final balance = controller.balance.value;
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        _buildDoubleCoin(size: 32),
+                        const SizedBox(width: 14),
+                        Text(
+                          balance?.toString() ?? '—',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 40,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.5,
+                          ),
                         ),
-                      ),
-                    ],
-                  )),
-                  const SizedBox(height: 4),
-                  Obx(() => Text(
-                    '≈ ₹${(controller.balance.value * 0.9).toStringAsFixed(0)}',
-                    style: const TextStyle(
-                      color: Colors.white38,
-                      fontSize: 14,
-                    ),
-                  )),
+                      ],
+                    );
+                  }),
                   const SizedBox(height: 24),
                   Row(
                     children: [
@@ -422,7 +364,7 @@ class WalletView extends GetView<WalletController> {
                           onTap: () {
                             Get.snackbar(
                               'History',
-                              'Transaction logs are fully loaded below.',
+                              'Transaction history is not available yet.',
                               snackPosition: SnackPosition.BOTTOM,
                               backgroundColor: cardBg,
                               colorText: Colors.white,
@@ -464,12 +406,37 @@ class WalletView extends GetView<WalletController> {
     );
   }
 
-  Widget _buildPackCard(Map<String, dynamic> pack, Color cardBg, Color accentColor) {
-    final int coins = pack['coins'] as int;
-    final int price = pack['price'] as int;
-    final int bonus = pack['bonus'] as int;
-    final bool isPopular = pack['popular'] as bool;
+  Widget _buildPackMessage(String message, {VoidCallback? onRetry}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1B1632),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white70),
+          ),
+          if (onRetry != null) ...[
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: onRetry,
+              child: const Text(
+                'Try again',
+                style: TextStyle(color: Color(0xFFFF58D6)),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
+  Widget _buildPackCard(QuickPack pack, Color cardBg, Color accentColor) {
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -486,8 +453,7 @@ class WalletView extends GetView<WalletController> {
               color: cardBg,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isPopular ? accentColor.withOpacity(0.6) : Colors.white.withOpacity(0.08),
-                width: isPopular ? 1.5 : 1.0,
+                color: Colors.white.withOpacity(0.08),
               ),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -497,7 +463,7 @@ class WalletView extends GetView<WalletController> {
                 _buildDoubleCoin(size: 24),
                 const SizedBox(height: 10),
                 Text(
-                  coins.toString().replaceAllMapped(
+                  pack.coins.toString().replaceAllMapped(
                         RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
                         (Match m) => '${m[1]},',
                       ),
@@ -507,10 +473,10 @@ class WalletView extends GetView<WalletController> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if (bonus > 0) ...[
+                if (pack.bonus > 0) ...[
                   const SizedBox(height: 4),
                   Text(
-                    '+$bonus bonus',
+                    '+${pack.bonus} bonus',
                     style: const TextStyle(
                       color: Color(0xFF00E676),
                       fontSize: 12,
@@ -522,7 +488,7 @@ class WalletView extends GetView<WalletController> {
                 ],
                 const SizedBox(height: 8),
                 Text(
-                  '₹$price',
+                  '₹${pack.mrp}',
                   style: TextStyle(
                     color: accentColor,
                     fontSize: 15,
@@ -534,34 +500,6 @@ class WalletView extends GetView<WalletController> {
           ),
         ),
 
-        // Popular Badge
-        if (isPopular)
-          Positioned(
-            top: -8,
-            right: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: accentColor,
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: accentColor.withOpacity(0.3),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: const Text(
-                'Popular',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
       ],
     );
   }

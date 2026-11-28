@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../wallet/wallet_controller.dart';
 
 class RewardsController extends GetxController {
-  final balance = 260.obs;
+  final balance = RxnInt();
   
   // Claim states for 7 days.
   // Day 1-3 are already claimed (true), Day 4 is current claimable (false), Days 5-7 are locked (false)
@@ -80,7 +80,6 @@ class RewardsController extends GetxController {
     try {
       if (Get.isRegistered<WalletController>()) {
         final walletController = Get.find<WalletController>();
-        // Initialize balance with wallet controller if it has coins
         balance.value = walletController.balance.value;
       }
     } catch (_) {}
@@ -94,22 +93,19 @@ class RewardsController extends GetxController {
     isTodayClaimed.value = true;
     
     final rewardAmount = checkInRewards[4] ?? 50;
-    balance.value += rewardAmount;
+    final currentBalance = balance.value;
+    if (currentBalance != null) {
+      balance.value = currentBalance + rewardAmount;
+    }
 
     // Also update WalletController if it exists
     try {
       if (Get.isRegistered<WalletController>()) {
         final walletController = Get.find<WalletController>();
-        walletController.balance.value += rewardAmount;
-        
-        // Add to transaction history
-        walletController.transactions.insert(0, {
-          'title': 'Check-in Reward',
-          'subtitle': 'Daily bonus coins (Day 4)',
-          'amount': '+$rewardAmount',
-          'time': 'Just now',
-          'isCredit': true,
-        });
+        final walletBalance = walletController.balance.value;
+        if (walletBalance != null) {
+          walletController.balance.value = walletBalance + rewardAmount;
+        }
       }
     } catch (_) {}
 

@@ -1,118 +1,109 @@
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/api_endpoints.dart';
+import '../../../core/services/session_service.dart';
 
-class WalletController extends GetxController {
-  final balance = 230.obs;
+class QuickPack {
+  const QuickPack({
+    required this.id,
+    required this.coins,
+    required this.bonus,
+    required this.mrp,
+    required this.isActive,
+    required this.displayOrder,
+  });
 
-  final coinPacks = <Map<String, dynamic>>[
-    {
-      'coins': 100,
-      'price': 99,
-      'bonus': 0,
-      'popular': false,
-      'bestValue': false,
-    },
-    {
-      'coins': 500,
-      'price': 449,
-      'bonus': 50,
-      'popular': true,
-      'bestValue': false,
-    },
-    {
-      'coins': 1000,
-      'price': 849,
-      'bonus': 150,
-      'popular': false,
-      'bestValue': false,
-    },
-    {
-      'coins': 2500,
-      'price': 1999,
-      'bonus': 500,
-      'popular': false,
-      'bestValue': false,
-    },
-    {
-      'coins': 5000,
-      'price': 3799,
-      'bonus': 1200,
-      'popular': false,
-      'bestValue': true,
-    },
-  ].obs;
+  final int id;
+  final int coins;
+  final int bonus;
+  final int mrp;
+  final bool isActive;
+  final int displayOrder;
 
-  final selectedPackIndex = 1.obs;
-  final selectedPaymentMethod = 'UPI'.obs;
-  final paymentMethods = const ['UPI', 'Cards', 'Net Banking', 'Wallets'];
+  factory QuickPack.fromJson(Object? value) {
+    if (value is! Map) {
+      throw const FormatException('Quick pack entry is not an object');
+    }
 
-  final transactions = <Map<String, dynamic>>[
-    {
-      'title': 'Google Play Purchase',
-      'subtitle': 'Pack 100 Coins bought',
-      'amount': '+100',
-      'time': 'Today, 02:30 PM',
-      'isCredit': true,
-    },
-    {
-      'title': 'Video Call',
-      'subtitle': 'Call with Priya Sharma',
-      'amount': '-30',
-      'time': 'Yesterday, 10:15 PM',
-      'isCredit': false,
-    },
-    {
-      'title': 'Gift Sent',
-      'subtitle': 'Heart Gift to Sneha Iyer',
-      'amount': '-50',
-      'time': '10 Jun 2026, 08:45 PM',
-      'isCredit': false,
-    },
-    {
-      'title': 'Check-in Reward',
-      'subtitle': 'Daily bonus coins',
-      'amount': '+10',
-      'time': '09 Jun 2026, 09:00 AM',
-      'isCredit': true,
-    },
-  ].obs;
+    final json = Map<String, Object?>.from(value);
+    final isActive = json['is_active'];
+    if (isActive is! bool) {
+      throw const FormatException('Quick pack is missing is_active');
+    }
 
-  void buyPack(Map<String, dynamic> pack) {
-    final int coins = pack['coins'] as int;
-    final int bonus = pack['bonus'] as int;
-    final int price = pack['price'] as int;
-    final int totalAdded = coins + bonus;
-
-    balance.value += totalAdded;
-
-    // Add to transaction history
-    transactions.insert(0, {
-      'title': 'Google Play Purchase',
-      'subtitle': 'Pack $coins Coins bought',
-      'amount': '+$totalAdded',
-      'time': 'Just now',
-      'isCredit': true,
-    });
-
-    Get.snackbar(
-      'Purchase Successful',
-      'Added $totalAdded coins (including bonus) to your wallet!',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: const Color(0xFF1B1632),
-      colorText: Colors.white,
-      borderColor: const Color(0xFFFF58D6),
-      borderWidth: 1,
-      borderRadius: 16,
-      margin: const EdgeInsets.all(16),
-      icon: const Icon(Icons.check_circle_outline, color: Colors.green, size: 28),
-      duration: const Duration(seconds: 3),
+    return QuickPack(
+      id: _readInt(json['id'], 'id'),
+      coins: _readInt(json['coins'], 'coins'),
+      bonus: _readInt(json['bonus'], 'bonus'),
+      mrp: _readInt(json['mrp'], 'mrp'),
+      isActive: isActive,
+      displayOrder: _readInt(json['display_order'], 'display_order'),
     );
   }
 
-  void paySelectedPack() {
-    if (selectedPackIndex.value < 0 || selectedPackIndex.value >= coinPacks.length) return;
-    final pack = coinPacks[selectedPackIndex.value];
-    buyPack(pack);
-    Get.back(); // Navigate back to Wallet page
+  static int _readInt(Object? value, String field) {
+    if (value is int) return value;
+    throw FormatException('Quick pack $field must be an integer');
   }
+}
+
+class WalletController extends GetxController {
+  final balance = RxnInt();
+
+  final coinPacks = <QuickPack>[].obs;
+  final isLoadingPacks = false.obs;
+  final packsError = ''.obs;
+
+  final selectedPackIndex = (-1).obs;
+  final GetConnect _connect = GetConnect();
+
+  @override
+  void onInit() {
+    super.onInit();
+    _connect.timeout = const Duration(seconds: 20);
+    fetchQuickPacks();
+  }
+
+  Future<void> fetchQuickPacks() async {
+    isLoadingPacks.value = true;
+    packsError.value = '';
+
+    try {
+      final token = await SessionService.getToken();
+      final response = await _connect.get(
+        ApiEndpoints.quickPacksUrl,
+        headers: {
+          'Accept': 'application/json',
+          if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+        },
+      );
+
+      if ((response.statusCode != 200 && response.statusCode != 201) ||
+          response.body == null) {
+        throw Exception(
+          'Quick packs API returned status ${response.statusCode}',
+        );
+      }
+
+      final packs = _parseQuickPacks(response.body);
+      coinPacks.assignAll(packs);
+      selectedPackIndex.value = packs.isEmpty ? -1 : 0;
+    } on Exception catch (error) {
+      packsError.value = 'Unable to load quick packs. Please try again.';
+      print('[QUICK_PACKS] Error: $error');
+    } finally {
+      isLoadingPacks.value = false;
+    }
+  }
+
+  List<QuickPack> _parseQuickPacks(Object? body) {
+    if (body is! List) {
+      throw const FormatException('Unexpected quick packs API response');
+    }
+
+    final packs =
+        body.map(QuickPack.fromJson).where((pack) => pack.isActive).toList()
+          ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    return packs;
+  }
+
 }
