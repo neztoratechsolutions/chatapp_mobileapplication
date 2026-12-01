@@ -172,15 +172,49 @@ class InboxView extends GetView<InboxController> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Customer conversations',
-                style: TextStyle(color: Colors.white60, fontSize: 15),
+              Obx(
+                () => Text(
+                  'Chats (${controller.chatCount.value})',
+                  style: const TextStyle(color: Colors.white60, fontSize: 15),
+                ),
               ),
               const SizedBox(height: 24),
 
-              // 5. Conversations list matching mockup
-              Obx(
-                () => ListView.separated(
+              // Customer list from the customers API
+              Obx(() {
+                if (controller.isLoadingCustomers.value) {
+                  return const SizedBox(
+                    height: 160,
+                    child: Center(
+                      child: CircularProgressIndicator(color: Colors.white70),
+                    ),
+                  );
+                }
+                if (controller.customerLoadError.value.isNotEmpty) {
+                  return SizedBox(
+                    height: 160,
+                    child: Center(
+                      child: Text(
+                        controller.customerLoadError.value,
+                        style: const TextStyle(color: Colors.white54),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
+                if (controller.conversations.isEmpty) {
+                  return const SizedBox(
+                    height: 160,
+                    child: Center(
+                      child: Text(
+                        'No customers found',
+                        style: TextStyle(color: Colors.white54),
+                      ),
+                    ),
+                  );
+                }
+
+                return ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: controller.conversations.length,
@@ -188,16 +222,7 @@ class InboxView extends GetView<InboxController> {
                   itemBuilder: (context, index) {
                     final convo = controller.conversations[index];
                     return GestureDetector(
-                      onTap: () {
-                        Get.toNamed(
-                          '/chat-detail',
-                          arguments: {
-                            'name': convo['name'] ?? '',
-                            'image': convo['avatar'] ?? '',
-                            'chat': '5 coins/min',
-                          },
-                        );
-                      },
+                      onTap: () => controller.openCustomerChat(convo),
                       child: Container(
                         decoration: BoxDecoration(
                           color: const Color(0xFF120F26).withOpacity(0.4),
@@ -212,10 +237,24 @@ class InboxView extends GetView<InboxController> {
                         ),
                         child: Row(
                           children: [
-                            CircleAvatar(
-                              radius: 28,
-                              backgroundColor: Colors.grey.shade900,
-                              backgroundImage: NetworkImage(convo['avatar']),
+                            Builder(
+                              builder: (context) {
+                                final avatar =
+                                    convo['avatar']?.toString() ?? '';
+                                return CircleAvatar(
+                                  radius: 28,
+                                  backgroundColor: Colors.grey.shade900,
+                                  backgroundImage: avatar.isNotEmpty
+                                      ? NetworkImage(avatar)
+                                      : null,
+                                  child: avatar.isEmpty
+                                      ? const Icon(
+                                          Icons.person,
+                                          color: Colors.white54,
+                                        )
+                                      : null,
+                                );
+                              },
                             ),
                             const SizedBox(width: 16),
                             Expanded(
@@ -223,7 +262,7 @@ class InboxView extends GetView<InboxController> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    convo['name'],
+                                    convo['name']?.toString() ?? '',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 17,
@@ -232,7 +271,7 @@ class InboxView extends GetView<InboxController> {
                                   ),
                                   const SizedBox(height: 5),
                                   Text(
-                                    convo['message'],
+                                    convo['message']?.toString() ?? '',
                                     style: const TextStyle(
                                       color: Colors.white60,
                                       fontSize: 14,
@@ -248,7 +287,7 @@ class InboxView extends GetView<InboxController> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(
-                                  convo['time'],
+                                  convo['time']?.toString() ?? '',
                                   style: TextStyle(
                                     color: Colors.white.withOpacity(0.4),
                                     fontSize: 12,
@@ -256,7 +295,7 @@ class InboxView extends GetView<InboxController> {
                                 ),
                                 const SizedBox(height: 12),
                                 // Display unread badge if any
-                                if (convo['unread'] > 0)
+                                if ((convo['unread'] as int? ?? 0) > 0)
                                   Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
@@ -284,8 +323,8 @@ class InboxView extends GetView<InboxController> {
                       ),
                     );
                   },
-                ),
-              ),
+                );
+              }),
             ],
           ),
         ),

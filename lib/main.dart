@@ -54,6 +54,7 @@ import 'features/creator_dashboard/creator_earnings/creator_earnings_view.dart';
 import 'features/creator_dashboard/gifts_received/gifts_received_binding.dart';
 import 'features/creator_dashboard/gifts_received/gifts_received_view.dart';
 import 'features/creator_dashboard/inbox/inbox_binding.dart';
+import 'features/creator_dashboard/inbox/inbox_chat_details_view.dart';
 import 'features/creator_dashboard/inbox/inbox_view.dart';
 import 'core/services/session_service.dart';
 
@@ -96,145 +97,150 @@ class MyApp extends StatelessWidget {
         ),
         initialRoute: initialRoute,
         getPages: [
-        GetPage(
-          name: '/login',
-          page: () => const LoginView(),
-          binding: LoginBinding(),
-        ),
-        GetPage(
-          name: '/register',
-          page: () => const RegisterView(),
-          binding: RegisterBinding(),
-        ),
-        GetPage(
-          name: '/forgot-password',
-          page: () => const ForgetPasswordView(),
-          binding: ForgetPasswordBinding(),
-        ),
-        GetPage(
-          name: '/otp',
-          page: () => const OtpView(),
-          binding: OtpBinding(),
-        ),
-        GetPage(
-          name: '/reset-password',
-          page: () => const ResetPasswordView(),
-          binding: ResetPasswordBinding(),
-        ),
-        GetPage(
-          name: '/home',
-          page: () => const BottomNavView(),
-          binding: BottomNavBinding(),
-        ),
-        GetPage(
-          name: '/chat-detail',
-          page: () => const ChatDetailView(),
-          binding: ChatDetailBinding(),
-        ),
-        GetPage(
-          name: '/call',
-          page: () => const CallView(),
-          binding: CallBinding(),
-        ),
-        GetPage(
-          name: '/search',
-          page: () => const SearchView(),
-          binding: SearchBinding(),
-        ),
-        GetPage(
-          name: '/wallet',
-          page: () => const WalletView(),
-          binding: WalletBinding(),
-        ),
-        GetPage(
-          name: '/buy-coins',
-          page: () => const BuyCoinsView(),
-          binding: WalletBinding(),
-        ),
-        GetPage(
-          name: '/settings',
-          page: () => const SettingsView(),
-          binding: SettingsBinding(),
-        ),
-        GetPage(
-          name: '/notifications',
-          page: () => const NotificationsView(),
-          binding: NotificationsBinding(),
-        ),
-        GetPage(
-          name: '/rewards',
-          page: () => const RewardsView(),
-          binding: RewardsBinding(),
-        ),
-        GetPage(
-          name: '/color-connect',
-          page: () => const ColorConnectView(),
-          binding: ColorConnectBinding(),
-        ),
-        GetPage(
-          name: '/scratch-win',
-          page: () => const ScratchView(),
-          binding: ScratchBinding(),
-        ),
-        GetPage(
-          name: '/game-history',
-          page: () => const GameHistoryView(),
-          binding: GameHistoryBinding(),
-        ),
-        GetPage(
-          name: '/favorites',
-          page: () => const FavoritesView(),
-          binding: FavoritesBinding(),
-        ),
-        GetPage(
-          name: '/following',
-          page: () => const FollowingView(),
-          binding: FollowingBinding(),
-        ),
-        GetPage(
-          name: '/creator-dashboard',
-          page: () => const CreatorDashboardView(),
-          binding: CreatorDashboardBinding(),
-        ),
-        GetPage(
-          name: '/profile-setup',
-          page: () => const ProfileSetupView(),
-          binding: ProfileSetupBinding(),
-        ),
-        GetPage(
-          name: '/kyc-verify',
-          page: () => const KycVerifyView(),
-          binding: KycVerifyBinding(),
-        ),
-        GetPage(
-          name: '/creator-gallery',
-          page: () => const CreatorGalleryView(),
-          binding: CreatorGalleryBinding(),
-        ),
-        GetPage(
-          name: '/creator-pricing',
-          page: () => const CreatorPricingView(),
-          binding: CreatorPricingBinding(),
-        ),
-        GetPage(
-          name: '/creator-earnings',
-          page: () => const CreatorEarningsView(),
-          binding: CreatorEarningsBinding(),
-        ),
-        GetPage(
-          name: '/gifts-received',
-          page: () => const GiftsReceivedView(),
-          binding: GiftsReceivedBinding(),
-        ),
-        GetPage(
-          name: '/inbox',
-          page: () => const InboxView(),
-          binding: InboxBinding(),
-        ),
-        GetPage(
-          name: '/customer-support',
-          page: () => const CustomerSupportView(),
-        ),
+          GetPage(
+            name: '/login',
+            page: () => const LoginView(),
+            binding: LoginBinding(),
+          ),
+          GetPage(
+            name: '/register',
+            page: () => const RegisterView(),
+            binding: RegisterBinding(),
+          ),
+          GetPage(
+            name: '/forgot-password',
+            page: () => const ForgetPasswordView(),
+            binding: ForgetPasswordBinding(),
+          ),
+          GetPage(
+            name: '/otp',
+            page: () => const OtpView(),
+            binding: OtpBinding(),
+          ),
+          GetPage(
+            name: '/reset-password',
+            page: () => const ResetPasswordView(),
+            binding: ResetPasswordBinding(),
+          ),
+          GetPage(
+            name: '/home',
+            page: () => const BottomNavView(),
+            binding: BottomNavBinding(),
+          ),
+          GetPage(
+            name: '/chat-detail',
+            page: () => const ChatDetailView(),
+            binding: ChatDetailBinding(),
+          ),
+          GetPage(
+            name: '/inbox-chat-details',
+            page: () => const InboxChatDetailsView(),
+            binding: ChatDetailBinding(),
+          ),
+          GetPage(
+            name: '/call',
+            page: () => const CallView(),
+            binding: CallBinding(),
+          ),
+          GetPage(
+            name: '/search',
+            page: () => const SearchView(),
+            binding: SearchBinding(),
+          ),
+          GetPage(
+            name: '/wallet',
+            page: () => const WalletView(),
+            binding: WalletBinding(),
+          ),
+          GetPage(
+            name: '/buy-coins',
+            page: () => const BuyCoinsView(),
+            binding: WalletBinding(),
+          ),
+          GetPage(
+            name: '/settings',
+            page: () => const SettingsView(),
+            binding: SettingsBinding(),
+          ),
+          GetPage(
+            name: '/notifications',
+            page: () => const NotificationsView(),
+            binding: NotificationsBinding(),
+          ),
+          GetPage(
+            name: '/rewards',
+            page: () => const RewardsView(),
+            binding: RewardsBinding(),
+          ),
+          GetPage(
+            name: '/color-connect',
+            page: () => const ColorConnectView(),
+            binding: ColorConnectBinding(),
+          ),
+          GetPage(
+            name: '/scratch-win',
+            page: () => const ScratchView(),
+            binding: ScratchBinding(),
+          ),
+          GetPage(
+            name: '/game-history',
+            page: () => const GameHistoryView(),
+            binding: GameHistoryBinding(),
+          ),
+          GetPage(
+            name: '/favorites',
+            page: () => const FavoritesView(),
+            binding: FavoritesBinding(),
+          ),
+          GetPage(
+            name: '/following',
+            page: () => const FollowingView(),
+            binding: FollowingBinding(),
+          ),
+          GetPage(
+            name: '/creator-dashboard',
+            page: () => const CreatorDashboardView(),
+            binding: CreatorDashboardBinding(),
+          ),
+          GetPage(
+            name: '/profile-setup',
+            page: () => const ProfileSetupView(),
+            binding: ProfileSetupBinding(),
+          ),
+          GetPage(
+            name: '/kyc-verify',
+            page: () => const KycVerifyView(),
+            binding: KycVerifyBinding(),
+          ),
+          GetPage(
+            name: '/creator-gallery',
+            page: () => const CreatorGalleryView(),
+            binding: CreatorGalleryBinding(),
+          ),
+          GetPage(
+            name: '/creator-pricing',
+            page: () => const CreatorPricingView(),
+            binding: CreatorPricingBinding(),
+          ),
+          GetPage(
+            name: '/creator-earnings',
+            page: () => const CreatorEarningsView(),
+            binding: CreatorEarningsBinding(),
+          ),
+          GetPage(
+            name: '/gifts-received',
+            page: () => const GiftsReceivedView(),
+            binding: GiftsReceivedBinding(),
+          ),
+          GetPage(
+            name: '/inbox',
+            page: () => const InboxView(),
+            binding: InboxBinding(),
+          ),
+          GetPage(
+            name: '/customer-support',
+            page: () => const CustomerSupportView(),
+          ),
         ],
       ),
     );

@@ -24,7 +24,6 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
   // Creator profile details (all dynamic from API)
   int id = 0;
   String name = '';
-  String email = '';
   String phone = '';
   String bio = '';
   String stateName = '';
@@ -38,6 +37,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
   bool isVerified = false;
   bool isChatLoading = false;
   bool isVoiceCallLoading = false;
+  bool isVideoCallLoading = false;
   int followersCount = 0;
   int followingCount = 0;
   bool isFollowing = false;
@@ -47,9 +47,9 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
   String referralCode = '';
 
   // Pricing (dynamic from API)
-  int? chatAmount;
-  int? voiceCallAmount;
-  int? videoCallAmount;
+  double? chatAmount;
+  double? voiceCallAmount;
+  double? videoCallAmount;
 
   // Gallery images
   List<String> galleryImages = [];
@@ -241,7 +241,6 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
 
     setState(() => isVoiceCallLoading = true);
     try {
-      final url = ApiEndpoints.voiceCallsUrl;
       final body = {
         'customer_id': callerId,
         'creator_id': receiverId,
@@ -256,16 +255,52 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         if (token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
 
-      print('[INITIATE VOICE CALL API] Request Method: POST');
-      print('[INITIATE VOICE CALL API] Request URL: $url');
-      print('[INITIATE VOICE CALL API] Request Body: $body');
-      final response = await _connect.post(url, body, headers: headers);
-      print('[INITIATE VOICE CALL API] Response Code: ${response.statusCode}');
-      final responseStatus = response.body is Map
-          ? response.body['status']
-          : null;
-      print('[INITIATE VOICE CALL API] Response Status: $responseStatus');
-      print('[INITIATE VOICE CALL API] Response Body: ${response.body}');
+      final initiateUrl = ApiEndpoints.voiceCallInitiateUrl;
+      print('[VOICE CALL INITIATE API] Request Method: POST');
+      print('[VOICE CALL INITIATE API] Endpoint: $initiateUrl');
+      print('[VOICE CALL INITIATE API] Request Body: $body');
+      final initiateResponse = await _connect.post(
+        initiateUrl,
+        body,
+        headers: headers,
+      );
+      print(
+        '[VOICE CALL INITIATE API] Response Code: '
+        '${initiateResponse.statusCode}',
+      );
+      print(
+        '[VOICE CALL INITIATE API] Response Body: ${initiateResponse.body}',
+      );
+
+      if (!initiateResponse.isOk) {
+        final responseBody = initiateResponse.body;
+        final message = responseBody is Map
+            ? (responseBody['message'] ??
+                      responseBody['detail'] ??
+                      responseBody['error'] ??
+                      'Could not initiate call.')
+                  .toString()
+            : (responseBody?.toString().trim().isNotEmpty == true
+                  ? responseBody.toString()
+                  : 'Could not initiate call.');
+        Get.snackbar(
+          'Call initiation failed '
+          '(${initiateResponse.statusCode ?? 'no response'})',
+          message,
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: const Color(0xFF1F1834),
+          colorText: Colors.white,
+        );
+        return;
+      }
+
+      final createUrl = ApiEndpoints.voiceCallsUrl;
+      print('[VOICE CALL CREATE API] Request Method: POST');
+      print('[VOICE CALL CREATE API] Endpoint: $createUrl');
+      print('[VOICE CALL CREATE API] Request Body: $body');
+      final response = await _connect.post(createUrl, body, headers: headers);
+      print('[VOICE CALL CREATE API] Response Code: ${response.statusCode}');
+      print('[VOICE CALL CREATE API] Response Body: ${response.body}');
 
       if (response.isOk) {
         if (mounted) {
@@ -301,7 +336,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         );
       }
     } catch (e) {
-      print('[INITIATE VOICE CALL API] Error: $e');
+      print('[VOICE CALL API] Error: $e');
       Get.snackbar(
         'Unable to start call',
         'Something went wrong: $e',
@@ -312,6 +347,106 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
     } finally {
       if (mounted) {
         setState(() => isVoiceCallLoading = false);
+      }
+    }
+  }
+
+  Future<void> _startVideoCall() async {
+    if (isVideoCallLoading) return;
+
+    final receiverId = id > 0
+        ? id
+        : int.tryParse(widget.userId?.toString() ?? '') ?? 0;
+    if (receiverId <= 0) {
+      Get.snackbar(
+        'Unable to start video call',
+        'Creator ID is not available.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    var callerId = await SessionService.getUserId();
+    if (!mounted) return;
+    if (callerId <= 0) callerId = SessionService.cachedUserId;
+    if (callerId <= 0) {
+      Get.snackbar(
+        'Login Required',
+        'Please log in to start a video call.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+      return;
+    }
+
+    setState(() => isVideoCallLoading = true);
+    try {
+      final url = ApiEndpoints.videoCallInitiateUrl;
+      final body = {'caller_id': callerId, 'receiver_id': receiverId};
+      final token = await SessionService.getToken();
+      if (!mounted) return;
+      final headers = {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+      print('[VIDEO CALL INITIATE API] Request Method: POST');
+      print('[VIDEO CALL INITIATE API] Endpoint: $url');
+      print('[VIDEO CALL INITIATE API] Request Body: $body');
+      final response = await _connect.post(url, body, headers: headers);
+      print('[VIDEO CALL INITIATE API] Response Code: ${response.statusCode}');
+      print('[VIDEO CALL INITIATE API] Response Body: ${response.body}');
+
+      if (!response.isOk) {
+        final responseBody = response.body;
+        final message = responseBody is Map
+            ? (responseBody['message'] ??
+                      responseBody['detail'] ??
+                      responseBody['error'] ??
+                      'Could not start video call.')
+                  .toString()
+            : (responseBody?.toString().trim().isNotEmpty == true
+                  ? responseBody.toString()
+                  : 'Could not start video call.');
+        Get.snackbar(
+          'Video call failed (${response.statusCode ?? 'no response'})',
+          message,
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: const Color(0xFF1F1834),
+          colorText: Colors.white,
+        );
+        return;
+      }
+
+      if (mounted) {
+        final callDetails = response.body is Map
+            ? Map<String, dynamic>.from(response.body)
+            : <String, dynamic>{};
+        Get.toNamed(
+          '/call',
+          arguments: {
+            'creator': currentCreatorMap,
+            'callType': 'video',
+            'callDetails': callDetails,
+          },
+        );
+      }
+    } catch (e) {
+      print('[VIDEO CALL INITIATE API] Error: $e');
+      Get.snackbar(
+        'Unable to start video call',
+        'Something went wrong: $e',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => isVideoCallLoading = false);
       }
     }
   }
@@ -346,18 +481,26 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
     return null;
   }
 
-  int? _parseRate(dynamic value) {
+  double? _parseRate(dynamic value) {
+    if (value is num) return value.toDouble();
+
     final raw = value?.toString().trim() ?? '';
     if (raw.isEmpty) return null;
     if (raw.toLowerCase() == 'free') return 0;
 
-    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-    return digits.isEmpty ? null : int.tryParse(digits);
+    final normalized = raw
+        .replaceAll(',', '')
+        .replaceAll(RegExp(r'[^0-9.\-]'), '');
+    return double.tryParse(normalized);
   }
 
-  String _formatRate(int? amount) {
+  String _formatRate(double? amount) {
     if (amount == null) return '';
-    return amount == 0 ? 'Free' : '₹$amount/min';
+    if (amount == 0) return 'Free';
+    final formattedAmount = amount == amount.roundToDouble()
+        ? amount.toInt().toString()
+        : amount.toString();
+    return '₹$formattedAmount/min';
   }
 
   /// Populate with data already available from arguments/card so screen has zero flicker
@@ -372,7 +515,6 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
       profilePhoto = _buildFullImageUrl(rawPhoto);
       stateName = (c['state'] ?? '').toString().trim();
       gender = (c['gender'] ?? '').toString().trim();
-      email = (c['email'] ?? '').toString().trim();
       phone = (c['phone'] ?? '').toString().trim();
       status = (c['status'] ?? '').toString().trim();
       language = (c['language'] ?? '').toString().trim();
@@ -453,7 +595,6 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
             name = (data['display_name'] ?? data['name'] ?? name)
                 .toString()
                 .trim();
-            email = (data['email'] ?? email).toString().trim();
             phone = (data['phone'] ?? phone).toString().trim();
             bio = (data['bio'] ?? bio).toString().trim();
             referralCode = (data['referral_code'] ?? referralCode)
@@ -514,14 +655,18 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
             }
 
             // Pricing
-            if (data['pricing'] != null && data['pricing'] is Map) {
-              final p = data['pricing'] as Map;
-              chatAmount = _parseRate(p['chat_amount']) ?? chatAmount;
-              voiceCallAmount =
-                  _parseRate(p['voice_call_amount']) ?? voiceCallAmount;
-              videoCallAmount =
-                  _parseRate(p['video_call_amount']) ?? videoCallAmount;
-            }
+            final pricing = data['pricing'] is Map
+                ? data['pricing'] as Map
+                : data;
+            chatAmount =
+                _parseRate(pricing['chat_amount'] ?? pricing['chat']) ??
+                chatAmount;
+            voiceCallAmount =
+                _parseRate(pricing['voice_call_amount'] ?? pricing['voice']) ??
+                voiceCallAmount;
+            videoCallAmount =
+                _parseRate(pricing['video_call_amount'] ?? pricing['video']) ??
+                videoCallAmount;
 
             // Gallery
             if (data['gallery'] != null && data['gallery'] is List) {
@@ -584,13 +729,22 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
           dataMap = Map<String, dynamic>.from((response.body as List).first);
         }
 
-        if (dataMap != null && mounted) {
+        final pricingData = dataMap;
+        if (pricingData != null && mounted) {
           setState(() {
-            chatAmount = _parseRate(dataMap!['chat_amount']) ?? chatAmount;
+            chatAmount =
+                _parseRate(pricingData['chat_amount'] ?? pricingData['chat']) ??
+                chatAmount;
             voiceCallAmount =
-                _parseRate(dataMap!['voice_call_amount']) ?? voiceCallAmount;
+                _parseRate(
+                  pricingData['voice_call_amount'] ?? pricingData['voice'],
+                ) ??
+                voiceCallAmount;
             videoCallAmount =
-                _parseRate(dataMap!['video_call_amount']) ?? videoCallAmount;
+                _parseRate(
+                  pricingData['video_call_amount'] ?? pricingData['video'],
+                ) ??
+                videoCallAmount;
           });
         }
       }
@@ -846,7 +1000,6 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
     'profile_photo': profilePhoto,
     'state': stateName,
     'gender': gender,
-    'email': email,
     'phone': phone,
     'bio': bio,
     'status': status,
@@ -1220,7 +1373,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                 ),
                 const SizedBox(height: 24),
 
-                // Creator Information Card (Dynamic details from GET API: state, gender, status, phone, email, joined)
+                // Creator Information Card (Dynamic details from GET API)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
@@ -1269,10 +1422,6 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                         const SizedBox(height: 10),
                         _buildInfoRow(Icons.phone_outlined, 'Phone', phone),
                       ],
-                      if (email.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        _buildInfoRow(Icons.email_outlined, 'Email', email),
-                      ],
                       if (createdAt.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         _buildInfoRow(
@@ -1316,13 +1465,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                       Icons.videocam_outlined,
                       'Video',
                       _formatRate(videoCallAmount),
-                      onTap: () => Get.toNamed(
-                        '/call',
-                        arguments: {
-                          'creator': currentCreatorMap,
-                          'callType': 'video',
-                        },
-                      ),
+                      onTap: isVideoCallLoading ? null : _startVideoCall,
                     ),
                   ],
                 ),

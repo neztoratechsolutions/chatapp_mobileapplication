@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/api_endpoints.dart';
+import '../../../core/base_url.dart';
 import '../../../core/services/session_service.dart';
 
 class CreatorDashboardController extends GetxController {
-  // Selected tab: 'Dashboard', 'Inbox', 'Reviews'
+  // Selected tab: 'Dashboard'
   final selectedTab = 'Dashboard'.obs;
 
   // Status: Online / Offline
@@ -14,89 +15,14 @@ class CreatorDashboardController extends GetxController {
 
   final GetConnect _connect = GetConnect();
 
-  // Mock creator details
-  final creatorName = 'Riya'.obs;
+  final creatorName = 'Creator'.obs;
+  final profilePhoto = ''.obs;
 
   // Statistics data
   final todayEarnings = '₹1,840'.obs;
   final followersCount = '2,341'.obs;
   final callsCount = '23'.obs;
-  final ratingValue = '4.8'.obs;
   final weeklyEarnings = '₹12,450'.obs;
-
-  // Mock reviews list
-  final reviews = <Map<String, dynamic>>[
-    {
-      'name': 'Aarav',
-      'time': '2d',
-      'rating': 5,
-      'comment': 'Such a fun chat! 💯',
-    },
-    {
-      'name': 'Rohan',
-      'time': '5d',
-      'rating': 4,
-      'comment': 'Loved the energy, will call again.',
-    },
-    {
-      'name': 'Karan',
-      'time': '1w',
-      'rating': 5,
-      'comment': 'Amazing host, very kind.',
-    },
-  ].obs;
-
-  // Mock conversations list for Inbox tab
-  final conversations = <Map<String, dynamic>>[
-    {
-      'name': 'Priya Sharma',
-      'avatar': 'https://picsum.photos/seed/priya-chat/200/200',
-      'message': 'Hey! 👋',
-      'time': 'now',
-      'unread': 1,
-      'online': true,
-    },
-    {
-      'name': 'Ananya Kapoor',
-      'avatar': 'https://picsum.photos/seed/ananya-chat/200/200',
-      'message': 'Call me na',
-      'time': '2m',
-      'unread': 2,
-      'online': true,
-    },
-    {
-      'name': 'Riya Verma',
-      'avatar': 'https://picsum.photos/seed/riya-chat/200/200',
-      'message': 'haha 😂',
-      'time': '10m',
-      'unread': 0,
-      'online': true,
-    },
-    {
-      'name': 'Sneha Iyer',
-      'avatar': 'https://picsum.photos/seed/sneha-chat/200/200',
-      'message': 'Tomorrow?',
-      'time': '1h',
-      'unread': 0,
-      'online': false,
-    },
-    {
-      'name': 'Kavya Reddy',
-      'avatar': 'https://picsum.photos/seed/kavya-chat/200/200',
-      'message': 'Online?',
-      'time': 'yesterday',
-      'unread': 0,
-      'online': false,
-    },
-    {
-      'name': 'Aisha Khan',
-      'avatar': 'https://picsum.photos/seed/aisha-chat/200/200',
-      'message': 'Hey! 👋',
-      'time': 'now',
-      'unread': 0,
-      'online': true,
-    },
-  ].obs;
 
   @override
   void onInit() {
@@ -120,9 +46,83 @@ class CreatorDashboardController extends GetxController {
 
     if (userId.value <= 0) {
       final savedId = await SessionService.getUserId();
-      userId.value = savedId > 0 ? savedId : 21;
+      userId.value = savedId > 0 ? savedId : SessionService.cachedUserId;
+    }
+    if (userId.value > 0) {
+      await _fetchCreatorProfile();
+    } else if (SessionService.cachedDisplayName.isNotEmpty) {
+      creatorName.value = SessionService.cachedDisplayName;
     }
     print('Creator Dashboard loaded with User ID: ${userId.value}');
+  }
+
+  Future<void> _fetchCreatorProfile() async {
+    try {
+      final url = ApiEndpoints.userProfileUrl(userId.value);
+      final token = await SessionService.getToken();
+      final headers = {
+        'Accept': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+      print('[CREATOR DASHBOARD PROFILE API] Request Method: GET');
+      print('[CREATOR DASHBOARD PROFILE API] Endpoint: $url');
+      final response = await _connect.get(url, headers: headers);
+      print(
+        '[CREATOR DASHBOARD PROFILE API] Response Code: ${response.statusCode}',
+      );
+      print('[CREATOR DASHBOARD PROFILE API] Response Body: ${response.body}');
+
+      if (!response.isOk) {
+        print(
+          '[CREATOR DASHBOARD PROFILE API] Could not load profile '
+          '(${response.statusCode ?? 'no response'}).',
+        );
+        return;
+      }
+
+      if (response.body is! Map) {
+        print('[CREATOR DASHBOARD PROFILE API] Unexpected response format.');
+        return;
+      }
+
+      final responseBody = response.body as Map;
+      final profile = responseBody['data'] is Map
+          ? responseBody['data'] as Map
+          : responseBody;
+      final name = (profile['display_name'] ?? profile['name'] ?? '')
+          .toString()
+          .trim();
+      if (name.isNotEmpty) creatorName.value = name;
+
+      final photo =
+          (profile['profile_photo'] ??
+                  profile['profile_image'] ??
+                  profile['avatar'] ??
+                  '')
+              .toString()
+              .trim();
+      if (photo.isNotEmpty) profilePhoto.value = _buildProfilePhotoUrl(photo);
+
+      final online = profile['is_online'];
+      if (online != null) {
+        isOnline.value =
+            online == true ||
+            online.toString().toLowerCase() == 'true' ||
+            online.toString() == '1';
+      }
+    } catch (e) {
+      print('[CREATOR DASHBOARD PROFILE API] Error: $e');
+    }
+  }
+
+  String _buildProfilePhotoUrl(String path) {
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return Uri.encodeFull(path);
+    }
+    final cleanBase = BaseUrl.baseUrl.replaceAll(RegExp(r'/+$'), '');
+    final cleanPath = path.replaceAll(RegExp(r'^/+'), '').replaceAll(r'\', '/');
+    return Uri.encodeFull('$cleanBase/$cleanPath');
   }
 
   Future<void> toggleOnlineStatus() async {
@@ -133,7 +133,18 @@ class CreatorDashboardController extends GetxController {
       userId.value = await SessionService.getUserId();
     }
     if (userId.value <= 0) {
-      userId.value = 21; // Guaranteed fallback matching backend creator user id
+      userId.value = SessionService.cachedUserId;
+    }
+    if (userId.value <= 0) {
+      isUpdatingStatus.value = false;
+      Get.snackbar(
+        'Login Required',
+        'Please log in to update your online status.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+      return;
     }
 
     final targetStatus = !isOnline.value;
@@ -242,9 +253,7 @@ class CreatorDashboardController extends GetxController {
     if (tabName == 'Dashboard') {
       selectedTab.value = 'Dashboard';
     } else if (tabName == 'Inbox') {
-      selectedTab.value = 'Inbox';
-    } else if (tabName == 'Reviews') {
-      selectedTab.value = 'Reviews';
+      Get.toNamed('/inbox');
     } else if (tabName == 'Profile Setup') {
       Get.toNamed('/profile-setup');
     } else if (tabName == 'KYC') {

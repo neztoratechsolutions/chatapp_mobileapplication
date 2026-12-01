@@ -15,7 +15,10 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -34,14 +37,31 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                         ),
                         Row(
                           children: [
+                            Obx(() {
+                              final profilePhoto =
+                                  controller.profilePhoto.value;
+                              return CircleAvatar(
+                                radius: 20,
+                                backgroundColor: const Color(0xFF221838),
+                                backgroundImage: profilePhoto.isNotEmpty
+                                    ? NetworkImage(profilePhoto)
+                                    : null,
+                                child: profilePhoto.isEmpty
+                                    ? const Icon(
+                                        Icons.person,
+                                        color: Colors.white70,
+                                        size: 20,
+                                      )
+                                    : null,
+                              );
+                            }),
                             IconButton(
                               tooltip: 'Customer support',
                               icon: const Icon(
                                 Icons.support_agent_rounded,
                                 color: Colors.white70,
                               ),
-                              onPressed: () =>
-                                  Get.toNamed('/customer-support'),
+                              onPressed: () => Get.toNamed('/customer-support'),
                             ),
                             IconButton(
                               icon: const Icon(
@@ -65,7 +85,10 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
                           width: double.infinity,
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 14,
+                          ),
                           decoration: BoxDecoration(
                             color: controller.isOnline.value
                                 ? const Color(0xFF0F3223)
@@ -102,7 +125,9 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                                     ),
                                   const SizedBox(width: 12),
                                   Text(
-                                    controller.isOnline.value ? 'Online' : 'Offline',
+                                    controller.isOnline.value
+                                        ? 'Online'
+                                        : 'Offline',
                                     style: TextStyle(
                                       color: controller.isOnline.value
                                           ? const Color(0xFF00C853)
@@ -116,10 +141,14 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                               Row(
                                 children: [
                                   Text(
-                                    controller.isOnline.value ? 'Available' : 'Unavailable',
+                                    controller.isOnline.value
+                                        ? 'Available'
+                                        : 'Unavailable',
                                     style: TextStyle(
                                       color: controller.isOnline.value
-                                          ? const Color(0xFF00C853).withOpacity(0.8)
+                                          ? const Color(
+                                              0xFF00C853,
+                                            ).withOpacity(0.8)
                                           : Colors.white38,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
@@ -137,10 +166,12 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                                       boxShadow: controller.isOnline.value
                                           ? [
                                               BoxShadow(
-                                                color: const Color(0xFF00C853).withOpacity(0.6),
+                                                color: const Color(
+                                                  0xFF00C853,
+                                                ).withOpacity(0.6),
                                                 blurRadius: 8,
                                                 spreadRadius: 2,
-                                              )
+                                              ),
                                             ]
                                           : null,
                                     ),
@@ -162,19 +193,26 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                           children: [
                             _buildTabItem('Dashboard', Icons.grid_view_rounded),
                             const SizedBox(width: 10),
-                            _buildTabItem('Inbox', Icons.chat_bubble_outline_rounded),
-                            const SizedBox(width: 10),
-                            _buildTabItem('Reviews', Icons.star_outline_rounded),
+                            _buildTabItem(
+                              'Inbox',
+                              Icons.chat_bubble_outline_rounded,
+                            ),
                             const SizedBox(width: 10),
                             _buildTabItem('Earnings', Icons.bar_chart_rounded),
                             const SizedBox(width: 10),
-                            _buildTabItem('Pricing', Icons.account_balance_wallet_outlined),
+                            _buildTabItem(
+                              'Pricing',
+                              Icons.account_balance_wallet_outlined,
+                            ),
                             const SizedBox(width: 10),
                             _buildTabItem('Gallery', Icons.image_outlined),
                             const SizedBox(width: 10),
                             _buildTabItem('KYC', Icons.verified_user_outlined),
                             const SizedBox(width: 10),
-                            _buildTabItem('Profile Setup', Icons.person_outline_rounded),
+                            _buildTabItem(
+                              'Profile Setup',
+                              Icons.person_outline_rounded,
+                            ),
                             const SizedBox(width: 10),
                             _buildTabItem('Gifts', Icons.card_giftcard_rounded),
                             const SizedBox(width: 10),
@@ -190,10 +228,6 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                       switch (controller.selectedTab.value) {
                         case 'Dashboard':
                           return _buildDashboardContent();
-                        case 'Inbox':
-                          return _buildInboxContent();
-                        case 'Reviews':
-                          return _buildReviewsContent();
                         default:
                           return _buildDashboardContent();
                       }
@@ -275,16 +309,19 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
               children: [
                 const TextSpan(
                   text: 'Hi, ',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.normal),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.normal,
+                  ),
                 ),
                 TextSpan(
                   text: '${controller.creatorName.value} ',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                const TextSpan(
-                  text: '👋',
-                  style: TextStyle(fontSize: 26),
-                ),
+                const TextSpan(text: '👋', style: TextStyle(fontSize: 26)),
               ],
             ),
           ),
@@ -343,18 +380,26 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFFFB300),
                   foregroundColor: const Color(0xFF0F0B21),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   minimumSize: Size.zero,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-                child: const Text('Verify', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                child: const Text(
+                  'Verify',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 20),
 
-        // 2x2 Stats Grid
+        // Dashboard stats
         Row(
           children: [
             Expanded(
@@ -387,15 +432,6 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                 iconColor: const Color(0xFF8D32F0),
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _buildStatCard(
-                label: 'Rating',
-                value: controller.ratingValue.value,
-                icon: Icons.star_outline_rounded,
-                iconColor: const Color(0xFFFFD600),
-              ),
-            ),
           ],
         ),
         const SizedBox(height: 20),
@@ -421,7 +457,10 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFD600),
                   borderRadius: BorderRadius.circular(16),
@@ -506,77 +545,6 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
         ),
         const SizedBox(height: 28),
 
-        // Quick Reviews Section
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Recent Reviews',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            TextButton(
-              onPressed: () => controller.changeTab('Reviews'),
-              child: const Text('View All', style: TextStyle(color: Color(0xFFFF58D6))),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Obx(
-          () => ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: controller.reviews.take(2).length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final review = controller.reviews[index];
-              return Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF17132F).withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white10),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          review['name'],
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                        Text(
-                          review['time'],
-                          style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 12),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: List.generate(5, (sIndex) {
-                        return Icon(
-                          Icons.star_rounded,
-                          color: sIndex < review['rating'] ? const Color(0xFFFFB300) : Colors.white10,
-                          size: 16,
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      review['comment'],
-                      style: const TextStyle(color: Colors.white70, fontSize: 14),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
         const SizedBox(height: 28),
       ],
     );
@@ -613,7 +581,11 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
             const SizedBox(height: 10),
             Text(
               title,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
@@ -623,238 +595,6 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
           ],
         ),
       ),
-    );
-  }
-
-  // Inbox Tab Content (Customer Conversations)
-  Widget _buildInboxContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Inbox',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 32,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'Roboto',
-          ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Customer conversations',
-          style: TextStyle(
-            color: Colors.white60,
-            fontSize: 15,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Obx(
-          () => ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: controller.conversations.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 14),
-            itemBuilder: (context, index) {
-              final convo = controller.conversations[index];
-              return GestureDetector(
-                onTap: () {
-                  Get.toNamed('/chat-detail', arguments: {
-                    'name': convo['name'] ?? '',
-                    'image': convo['avatar'] ?? '',
-                    'chat': '5 coins/min',
-                  });
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF120F26).withOpacity(0.6),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white.withOpacity(0.08)),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                  child: Row(
-                    children: [
-                      Stack(
-                        children: [
-                          CircleAvatar(
-                            radius: 28,
-                            backgroundColor: Colors.grey.shade900,
-                            backgroundImage: NetworkImage(convo['avatar']),
-                          ),
-                          if (convo['online'] == true)
-                            Positioned(
-                              right: 0,
-                              bottom: 0,
-                              child: Container(
-                                width: 14,
-                                height: 14,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF00C853),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: const Color(0xFF0F0B21), width: 2),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              convo['name'],
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              convo['message'],
-                              style: const TextStyle(
-                                color: Colors.white60,
-                                fontSize: 14,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            convo['time'],
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.4),
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          if (convo['unread'] > 0)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFF58D6),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                '${convo['unread']}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            )
-                          else
-                            const SizedBox(height: 20),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Reviews Tab Content
-  Widget _buildReviewsContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Reviews',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 32,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'Roboto',
-          ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'What customers say',
-          style: TextStyle(
-            color: Colors.white60,
-            fontSize: 16,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Obx(
-          () => ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: controller.reviews.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 16),
-            itemBuilder: (context, index) {
-              final review = controller.reviews[index];
-              return Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF17132F).withOpacity(0.4),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: Colors.white.withOpacity(0.08)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          review['name'],
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          review['time'],
-                          style: TextStyle(
-                            color: Colors.white.withOpacity(0.4),
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: List.generate(5, (starIndex) {
-                        return Icon(
-                          Icons.star_rounded,
-                          color: starIndex < review['rating']
-                              ? const Color(0xFFFFB300)
-                              : Colors.white10,
-                          size: 20,
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      review['comment'],
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 15,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
     );
   }
 

@@ -3,6 +3,7 @@ import 'base_url.dart';
 class ApiEndpoints {
   static const String states = 'states/';
   static const String users = 'users/';
+  static const String customers = 'customers/';
   static const String login = 'auth/login';
   static const String forgotPassword = 'auth/forgot-password';
   static const String verifyOtp = 'auth/verify-otp';
@@ -37,6 +38,7 @@ class ApiEndpoints {
   static String get statesUrl => '${BaseUrl.baseUrl}$states';
   static String get creatorsUrl => '${BaseUrl.baseUrl}$creators';
   static String get usersUrl => '${BaseUrl.baseUrl}$users';
+  static String get customersUrl => '${BaseUrl.baseUrl}$customers';
   static String get creatorsListUrl => '${BaseUrl.baseUrl}$users?role=creator';
   static String get registerUrl => '${BaseUrl.baseUrl}$users';
   static String get loginUrl => '${BaseUrl.baseUrl}$login';
@@ -61,6 +63,15 @@ class ApiEndpoints {
       '${BaseUrl.baseUrl}chats/with/$otherUserId?user_id=$userId';
   static String chatMessagesUrl({required dynamic chatId, required dynamic userId}) =>
       '${BaseUrl.baseUrl}chats/$chatId/messages?user_id=$userId';
+  static String chatMessageUrl({
+    required dynamic chatId,
+    required dynamic messageId,
+    required dynamic userId,
+  }) => '${BaseUrl.baseUrl}chats/$chatId/messages/$messageId?user_id=$userId';
+  static String get voiceCallInitiateUrl =>
+      '${BaseUrl.baseUrl}voice-calls/initiate';
+  static String get videoCallInitiateUrl =>
+      '${BaseUrl.baseUrl}video-calls/initiate';
   static String get voiceCallsUrl => '${BaseUrl.baseUrl}voice-calls/';
   static String followStatusUrl({required dynamic followerId, required dynamic followingId}) =>
       '${BaseUrl.baseUrl}follow-details/status?follower_id=$followerId&following_id=$followingId';

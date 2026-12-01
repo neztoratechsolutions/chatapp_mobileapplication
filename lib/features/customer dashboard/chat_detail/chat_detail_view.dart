@@ -23,45 +23,94 @@ class ChatDetailView extends GetView<ChatDetailController> {
               ),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Get.back(),
-                    icon: const Icon(
-                      Icons.arrow_back,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Obx(() {
-                    final avatarUrl = controller.creator['image'] ?? '';
-                    return CircleAvatar(
-                      radius: 22,
-                      backgroundColor: Colors.grey.shade900,
-                      backgroundImage: avatarUrl.isNotEmpty
-                          ? NetworkImage(avatarUrl)
-                          : null,
-                      child: avatarUrl.isEmpty
-                          ? const Icon(Icons.person, color: Colors.white)
-                          : null,
-                    );
-                  }),
-                  const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Obx(
-                          () => Text(
-                            controller.creator['name'] ?? 'Creator',
-                            style: const TextStyle(
+                    child: Obx(() {
+                      final selectedMessage = controller.selectedMessage;
+                      if (selectedMessage != null) {
+                        final isDeleting =
+                            controller.deletingMessageId.value ==
+                            controller.selectedMessageId.value;
+                        return Row(
+                          children: [
+                            IconButton(
+                              onPressed: controller.clearMessageSelection,
+                              icon: const Icon(
+                                Icons.close,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                            ),
+                            const Expanded(
+                              child: Text(
+                                '1 selected',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete message',
+                              onPressed: isDeleting
+                                  ? null
+                                  : () => controller.confirmDeleteMessage(
+                                      selectedMessage,
+                                    ),
+                              icon: isDeleting
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white70,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.delete_outline,
+                                      color: Colors.white,
+                                    ),
+                            ),
+                          ],
+                        );
+                      }
+
+                      final avatarUrl = controller.creator['image'] ?? '';
+                      return Row(
+                        children: [
+                          IconButton(
+                            onPressed: () => Get.back(),
+                            icon: const Icon(
+                              Icons.arrow_back,
                               color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                              size: 24,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 4),
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor: Colors.grey.shade900,
+                            backgroundImage: avatarUrl.isNotEmpty
+                                ? NetworkImage(avatarUrl)
+                                : null,
+                            child: avatarUrl.isEmpty
+                                ? const Icon(Icons.person, color: Colors.white)
+                                : null,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              controller.creator['name'] ?? 'Creator',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
                   ),
                 ],
               ),
@@ -70,8 +119,25 @@ class ChatDetailView extends GetView<ChatDetailController> {
 
             // Message List Area
             Expanded(
-              child: Obx(
-                () => ListView.builder(
+              child: Obx(() {
+                if (controller.messages.isEmpty) {
+                  if (controller.isLoadingMessages.value) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: Colors.white70),
+                    );
+                  }
+                  return Center(
+                    child: Text(
+                      controller.messageLoadError.value.isNotEmpty
+                          ? controller.messageLoadError.value
+                          : 'No messages yet',
+                      style: const TextStyle(color: Colors.white54),
+                      textAlign: TextAlign.center,
+                    ),
+                  );
+                }
+
+                return ListView.builder(
                   controller: controller.scrollController,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16.0,
@@ -81,52 +147,68 @@ class ChatDetailView extends GetView<ChatDetailController> {
                   itemBuilder: (context, index) {
                     final msg = controller.messages[index];
                     final isUser = msg['sender'] == 'user';
+                    final messageId = msg['message_id']?.toString() ?? '';
+                    final canDelete = isUser && messageId.isNotEmpty;
+                    final isSelected =
+                        controller.selectedMessageId.value == messageId;
 
                     return Align(
                       alignment: isUser
                           ? Alignment.centerRight
                           : Alignment.centerLeft,
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 12.0),
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.of(context).size.width * 0.75,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 12.0,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: isUser
-                              ? LinearGradient(
-                                  colors: [primaryColor, accentColor],
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                )
-                              : null,
-                          color: isUser ? null : const Color(0xFF1B1632),
-                          borderRadius: BorderRadius.only(
-                            topLeft: const Radius.circular(20),
-                            topRight: const Radius.circular(20),
-                            bottomLeft: Radius.circular(20),
-                            bottomRight: Radius.circular(20),
+                      child: GestureDetector(
+                        onLongPress: canDelete
+                            ? () => controller.selectMessage(msg)
+                            : null,
+                        onTap:
+                            canDelete &&
+                                controller.selectedMessageId.value.isNotEmpty
+                            ? () => controller.selectMessage(msg)
+                            : null,
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12.0),
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.of(context).size.width * 0.75,
                           ),
-                          border: isUser
-                              ? null
-                              : Border.all(color: Colors.white12),
-                        ),
-                        child: Text(
-                          msg['text'] ?? '',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            height: 1.4,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16.0,
+                            vertical: 12.0,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: isUser
+                                ? LinearGradient(
+                                    colors: [primaryColor, accentColor],
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                  )
+                                : null,
+                            color: isUser ? null : const Color(0xFF1B1632),
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(20),
+                              topRight: Radius.circular(20),
+                              bottomLeft: Radius.circular(20),
+                              bottomRight: Radius.circular(20),
+                            ),
+                            border: isSelected
+                                ? Border.all(color: Colors.white, width: 2)
+                                : isUser
+                                ? null
+                                : Border.all(color: Colors.white12),
+                          ),
+                          child: Text(
+                            msg['text'] ?? '',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              height: 1.4,
+                            ),
                           ),
                         ),
                       ),
                     );
                   },
-                ),
-              ),
+                );
+              }),
             ),
 
             // Bottom Input Panel
