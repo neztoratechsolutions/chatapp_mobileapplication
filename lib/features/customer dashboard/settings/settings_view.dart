@@ -24,7 +24,11 @@ class SettingsView extends GetView<SettingsController> {
                 children: [
                   IconButton(
                     onPressed: () => Get.back(),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+                    icon: const Icon(
+                      Icons.arrow_back,
+                      color: Colors.white,
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 4),
                   const Text(
@@ -39,64 +43,117 @@ class SettingsView extends GetView<SettingsController> {
               ),
               const SizedBox(height: 28),
 
-              // Settings Items List
               Expanded(
-                child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  children: [
-                    // Push notifications toggle
-                    Obx(() => _buildSettingToggle(
-                          title: 'Push notifications',
-                          value: controller.pushNotifications.value,
-                          onChanged: controller.togglePushNotifications,
-                          cardBg: cardBg,
-                          accentColor: accentColor,
-                        )),
-                    const SizedBox(height: 16),
+                child: Obx(() {
+                  if (controller.isLoading.value) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: accentColor),
+                    );
+                  }
 
-                    // Online status toggle
-                    Obx(() => _buildSettingToggle(
-                          title: 'Online status',
-                          value: controller.onlineStatus.value,
-                          onChanged: controller.toggleOnlineStatus,
-                          cardBg: cardBg,
-                          accentColor: accentColor,
-                        )),
-                    const SizedBox(height: 16),
+                  if (!controller.isLoaded.value) {
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            controller.errorMessage.value,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: controller.loadSettings,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
 
-                    // Show in search toggle
-                    Obx(() => _buildSettingToggle(
-                          title: 'Show in search',
-                          value: controller.showInSearch.value,
-                          onChanged: controller.toggleShowInSearch,
-                          cardBg: cardBg,
-                          accentColor: accentColor,
-                        )),
-                    const SizedBox(height: 16),
+                  return ListView(
+                    physics: const BouncingScrollPhysics(),
+                    children: [
+                      if (controller.errorMessage.value.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  controller.errorMessage.value,
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: controller.loadSettings,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      _buildSettingToggle(
+                        title: 'Push notifications',
+                        value: controller.pushNotifications.value,
+                        onChanged: controller.isSaving.value
+                            ? null
+                            : controller.togglePushNotifications,
+                        cardBg: cardBg,
+                        accentColor: accentColor,
+                      ),
+                      const SizedBox(height: 16),
 
-                    // Auto-recharge coins toggle
-                    Obx(() => _buildSettingToggle(
-                          title: 'Auto-recharge coins',
-                          value: controller.autoRechargeCoins.value,
-                          onChanged: controller.toggleAutoRechargeCoins,
-                          cardBg: cardBg,
-                          accentColor: accentColor,
-                        )),
-                    const SizedBox(height: 24),
+                      _buildSettingToggle(
+                        title: 'Online status',
+                        value: controller.onlineStatus.value,
+                        onChanged: controller.isSaving.value
+                            ? null
+                            : controller.toggleOnlineStatus,
+                        cardBg: cardBg,
+                        accentColor: accentColor,
+                      ),
+                      const SizedBox(height: 16),
 
-                    // App Version info
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8.0),
-                      child: Text(
-                        'App version 1.0.0 (demo)',
-                        style: TextStyle(
-                          color: Colors.white30,
-                          fontSize: 14,
+                      _buildSettingToggle(
+                        title: 'Show in search',
+                        value: controller.showInSearch.value,
+                        onChanged: controller.isSaving.value
+                            ? null
+                            : controller.toggleShowInSearch,
+                        cardBg: cardBg,
+                        accentColor: accentColor,
+                      ),
+                      const SizedBox(height: 16),
+
+                      _buildSettingToggle(
+                        title: 'Auto-recharge coins',
+                        value: controller.autoRechargeCoins.value,
+                        onChanged: controller.isSaving.value
+                            ? null
+                            : controller.toggleAutoRechargeCoins,
+                        cardBg: cardBg,
+                        accentColor: accentColor,
+                      ),
+                      if (controller.isSaving.value) ...[
+                        const SizedBox(height: 12),
+                        const Center(
+                          child: CircularProgressIndicator(color: accentColor),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8.0),
+                        child: Text(
+                          'App version 1.0.0 ',
+                          style: TextStyle(color: Colors.white30, fontSize: 14),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  );
+                }),
               ),
             ],
           ),
@@ -108,7 +165,7 @@ class SettingsView extends GetView<SettingsController> {
   Widget _buildSettingToggle({
     required String title,
     required bool value,
-    required ValueChanged<bool> onChanged,
+    required ValueChanged<bool>? onChanged,
     required Color cardBg,
     required Color accentColor,
   }) {
@@ -118,10 +175,7 @@ class SettingsView extends GetView<SettingsController> {
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.08),
-          width: 1.0,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.0),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

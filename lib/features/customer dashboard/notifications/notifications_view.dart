@@ -19,7 +19,6 @@ class NotificationsView extends GetView<NotificationsController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -27,7 +26,11 @@ class NotificationsView extends GetView<NotificationsController> {
                     children: [
                       IconButton(
                         onPressed: () => Get.back(),
-                        icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+                        icon: const Icon(
+                          Icons.arrow_back,
+                          color: Colors.white,
+                          size: 24,
+                        ),
                       ),
                       const SizedBox(width: 4),
                       const Text(
@@ -41,9 +44,11 @@ class NotificationsView extends GetView<NotificationsController> {
                     ],
                   ),
                   Obx(() {
-                    if (controller.notificationsList.isEmpty) return const SizedBox.shrink();
+                    if (controller.notificationsList.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
                     return TextButton(
-                      onPressed: () => controller.clearAll(),
+                      onPressed: controller.clearAll,
                       child: const Text(
                         'Clear all',
                         style: TextStyle(
@@ -58,9 +63,34 @@ class NotificationsView extends GetView<NotificationsController> {
               ),
               const SizedBox(height: 24),
 
-              // Notifications List
               Expanded(
                 child: Obx(() {
+                  if (controller.isLoading.value) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: accentColor),
+                    );
+                  }
+
+                  if (controller.errorMessage.value.isNotEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            controller.errorMessage.value,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: controller.loadNotifications,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
                   final list = controller.notificationsList;
 
                   if (list.isEmpty) {
@@ -74,7 +104,9 @@ class NotificationsView extends GetView<NotificationsController> {
                             decoration: BoxDecoration(
                               color: cardBg,
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white.withOpacity(0.05)),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.05),
+                              ),
                             ),
                             child: const Icon(
                               Icons.notifications_off_outlined,
@@ -115,7 +147,7 @@ class NotificationsView extends GetView<NotificationsController> {
                         direction: DismissDirection.endToStart,
                         onDismissed: (_) => controller.clearNotification(index),
                         background: Container(
-                          padding: const EdgeInsets.only(right: 20.0),
+                          padding: const EdgeInsets.only(right: 20),
                           alignment: Alignment.centerRight,
                           decoration: BoxDecoration(
                             color: Colors.redAccent.withOpacity(0.15),
@@ -128,9 +160,7 @@ class NotificationsView extends GetView<NotificationsController> {
                           ),
                         ),
                         child: _buildNotificationCard(
-                          title: item['title'] as String,
-                          subtitle: item['subtitle'] as String,
-                          time: item['time'] as String,
+                          notification: item,
                           cardBg: cardBg,
                         ),
                       );
@@ -146,9 +176,7 @@ class NotificationsView extends GetView<NotificationsController> {
   }
 
   Widget _buildNotificationCard({
-    required String title,
-    required String subtitle,
-    required String time,
+    required CustomerNotification notification,
     required Color cardBg,
   }) {
     return Container(
@@ -156,15 +184,11 @@ class NotificationsView extends GetView<NotificationsController> {
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.08),
-          width: 1.0,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.0),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Gradient notification badge
           Container(
             width: 44,
             height: 44,
@@ -186,23 +210,39 @@ class NotificationsView extends GetView<NotificationsController> {
           ),
           const SizedBox(width: 14),
 
-          // Content
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 2),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        notification.title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    if (!notification.isRead) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFFF58D6),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  subtitle,
+                  notification.message,
                   style: const TextStyle(
                     color: Color(0xFF9E9DB5),
                     fontSize: 13,
@@ -214,16 +254,42 @@ class NotificationsView extends GetView<NotificationsController> {
           ),
           const SizedBox(width: 10),
 
-          // Time stamp
           Text(
-            time,
-            style: const TextStyle(
-              color: Colors.white30,
-              fontSize: 12,
-            ),
+            _formatDateTime(notification.dateTime),
+            style: const TextStyle(color: Colors.white30, fontSize: 12),
           ),
         ],
       ),
     );
+  }
+
+  String _formatDateTime(DateTime dateTime) {
+    final local = dateTime.toLocal();
+    final now = DateTime.now();
+    final difference = now.difference(local);
+
+    if (difference.isNegative) {
+      return '${local.day}/${local.month}';
+    }
+    if (difference.inMinutes < 1) return 'Just now';
+    if (difference.inHours < 1) return '${difference.inMinutes}m';
+    if (difference.inDays < 1) return '${difference.inHours}h';
+    if (difference.inDays < 7) return '${difference.inDays}d';
+
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[local.month - 1]} ${local.day}';
   }
 }
