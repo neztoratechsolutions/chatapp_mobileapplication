@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'profile_controller.dart';
+import '../navigation/bottom_nav_controller.dart';
 
 class ProfileView extends GetView<ProfileController> {
   const ProfileView({super.key});
@@ -17,7 +18,10 @@ class ProfileView extends GetView<ProfileController> {
               backgroundColor: const Color(0xFF17132F),
               onRefresh: () => controller.fetchUserProfile(),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 18,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -36,7 +40,9 @@ class ProfileView extends GetView<ProfileController> {
                           Obx(() {
                             final photo = controller.profilePhoto.value;
                             final initial = controller.name.value.isNotEmpty
-                                ? controller.name.value.substring(0, 1).toUpperCase()
+                                ? controller.name.value
+                                      .substring(0, 1)
+                                      .toUpperCase()
                                 : 'U';
 
                             return Container(
@@ -44,13 +50,19 @@ class ProfileView extends GetView<ProfileController> {
                               height: 72,
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
-                                  colors: [Color(0xFF9555FF), Color(0xFFFF58D6)],
+                                  colors: [
+                                    Color(0xFF9555FF),
+                                    Color(0xFFFF58D6),
+                                  ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: photo.isNotEmpty && (photo.startsWith('http://') || photo.startsWith('https://'))
+                              child:
+                                  photo.isNotEmpty &&
+                                      (photo.startsWith('http://') ||
+                                          photo.startsWith('https://'))
                                   ? ClipRRect(
                                       borderRadius: BorderRadius.circular(20),
                                       child: Image.network(
@@ -62,7 +74,10 @@ class ProfileView extends GetView<ProfileController> {
                                           child: Text(
                                             initial,
                                             style: const TextStyle(
-                                                color: Colors.white, fontSize: 34, fontWeight: FontWeight.bold),
+                                              color: Colors.white,
+                                              fontSize: 34,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -71,7 +86,10 @@ class ProfileView extends GetView<ProfileController> {
                                       child: Text(
                                         initial,
                                         style: const TextStyle(
-                                            color: Colors.white, fontSize: 34, fontWeight: FontWeight.bold),
+                                          color: Colors.white,
+                                          fontSize: 34,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
                                     ),
                             );
@@ -83,9 +101,12 @@ class ProfileView extends GetView<ProfileController> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Obx(() {
-                                  final displayName = controller.name.value.isNotEmpty
+                                  final displayName =
+                                      controller.name.value.isNotEmpty
                                       ? controller.name.value
-                                      : (controller.isLoading.value ? 'Loading...' : 'User');
+                                      : (controller.isLoading.value
+                                            ? 'Loading...'
+                                            : 'User');
                                   return Text(
                                     displayName,
                                     style: const TextStyle(
@@ -99,12 +120,18 @@ class ProfileView extends GetView<ProfileController> {
                                 }),
                                 const SizedBox(height: 6),
                                 Obx(() {
-                                  final displayEmail = controller.email.value.isNotEmpty
+                                  final displayEmail =
+                                      controller.email.value.isNotEmpty
                                       ? controller.email.value
-                                      : (controller.isLoading.value ? '...' : '');
+                                      : (controller.isLoading.value
+                                            ? '...'
+                                            : '');
                                   return Text(
                                     displayEmail,
-                                    style: const TextStyle(color: Colors.white70, fontSize: 14),
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 14,
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   );
@@ -116,10 +143,15 @@ class ProfileView extends GetView<ProfileController> {
                                   final parts = <String>[];
                                   if (phone.isNotEmpty) parts.add(phone);
                                   if (loc.isNotEmpty) parts.add(loc);
-                                  final subtitle = parts.isNotEmpty ? parts.join(' · ') : 'Customer Account';
+                                  final subtitle = parts.isNotEmpty
+                                      ? parts.join(' · ')
+                                      : 'Customer Account';
                                   return Text(
                                     subtitle,
-                                    style: const TextStyle(color: Colors.white54, fontSize: 13),
+                                    style: const TextStyle(
+                                      color: Colors.white54,
+                                      fontSize: 13,
+                                    ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   );
@@ -139,9 +171,14 @@ class ProfileView extends GetView<ProfileController> {
                                     ),
                                   )
                                 : IconButton(
-                                    icon: const Icon(Icons.refresh_rounded, color: Colors.white54, size: 22),
+                                    icon: const Icon(
+                                      Icons.refresh_rounded,
+                                      color: Colors.white54,
+                                      size: 22,
+                                    ),
                                     tooltip: 'Refresh Profile',
-                                    onPressed: () => controller.fetchUserProfile(),
+                                    onPressed: () =>
+                                        controller.fetchUserProfile(),
                                   ),
                           ),
                         ],
@@ -157,7 +194,9 @@ class ProfileView extends GetView<ProfileController> {
                         separatorBuilder: (_, __) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final item = controller.profileMenu[index];
-                          final isLogout = item['isLogout'] == true || item['title'] == 'Logout';
+                          final isLogout =
+                              item['isLogout'] == true ||
+                              item['title'] == 'Logout';
 
                           return Container(
                             decoration: BoxDecoration(
@@ -172,8 +211,10 @@ class ProfileView extends GetView<ProfileController> {
                               ),
                             ),
                             child: ListTile(
-                              contentPadding:
-                                  const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 8,
+                              ),
                               leading: Container(
                                 width: 44,
                                 height: 44,
@@ -194,9 +235,13 @@ class ProfileView extends GetView<ProfileController> {
                               title: Text(
                                 item['title'] as String,
                                 style: TextStyle(
-                                  color: isLogout ? Colors.redAccent : Colors.white,
+                                  color: isLogout
+                                      ? Colors.redAccent
+                                      : Colors.white,
                                   fontSize: 16,
-                                  fontWeight: isLogout ? FontWeight.w600 : FontWeight.w500,
+                                  fontWeight: isLogout
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
                                 ),
                               ),
                               trailing: Icon(
@@ -209,10 +254,16 @@ class ProfileView extends GetView<ProfileController> {
                               onTap: () {
                                 if (isLogout) {
                                   controller.confirmLogout();
+                                } else if (item['title'] == 'Games') {
+                                  Get.find<BottomNavController>().changeTab(3);
+                                } else if (item['title'] == 'Game History') {
+                                  Get.toNamed('/game-history');
                                 } else if (item['title'] == 'Edit Profile') {
                                   Get.toNamed(
                                     '/profile-setup',
-                                    arguments: {'user_id': controller.userId.value},
+                                    arguments: {
+                                      'user_id': controller.userId.value,
+                                    },
                                   )?.then((_) {
                                     controller.fetchUserProfile();
                                   });
@@ -222,13 +273,15 @@ class ProfileView extends GetView<ProfileController> {
                                   Get.toNamed('/following');
                                 } else if (item['title'] == 'Settings') {
                                   Get.toNamed('/settings');
-                                } else if (item['title'] == 'Customer Support') {
+                                } else if (item['title'] ==
+                                    'Customer Support') {
                                   Get.toNamed('/customer-support');
                                 } else if (item['title'] == 'Notifications') {
                                   Get.toNamed('/notifications');
-                                } else if (item['title'] == 'Rewards & Check-in') {
+                                } else if (item['title'] == 'Rewards') {
                                   Get.toNamed('/rewards');
-                                } else if (item['title'] == 'Favorite Creators') {
+                                } else if (item['title'] ==
+                                    'Favorite Creators') {
                                   Get.toNamed('/favorites');
                                 }
                               },

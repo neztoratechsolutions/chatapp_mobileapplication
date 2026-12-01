@@ -2,8 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import '../../../core/api_endpoints.dart';
+import '../../../core/services/game_wallet_service.dart';
 import '../../../core/services/session_service.dart';
-import '../wallet/wallet_controller.dart';
 
 class RewardAchievement {
   const RewardAchievement({
@@ -132,34 +132,10 @@ class _RewardsResponse {
 class RewardsController extends GetxController {
   final balance = RxnInt();
 
-  // Claim states for 7 days.
-  // Day 1-3 are already claimed (true), Day 4 is current claimable (false), Days 5-7 are locked (false)
-  final claimedDays = <int, bool>{
-    1: true,
-    2: true,
-    3: true,
-    4: false,
-    5: false,
-    6: false,
-    7: false,
-  }.obs;
-
-  final checkInRewards = const <int, int>{
-    1: 10,
-    2: 20,
-    3: 30,
-    4: 50,
-    5: 75,
-    6: 100,
-    7: 200,
-  };
-
-  final isTodayClaimed = false.obs;
-
   final referralCode = ''.obs;
   final referralLink = ''.obs;
-  final friendsJoined = 0.obs;
-  final coinsEarned = 0.obs;
+  final friendsJoined = RxnInt();
+  final coinsEarned = RxnInt();
 
   final achievements = <RewardAchievement>[].obs;
   final isLoadingRewards = false.obs;
@@ -171,14 +147,16 @@ class RewardsController extends GetxController {
     super.onInit();
     _connect.timeout = const Duration(seconds: 20);
     fetchRewards();
+    fetchWalletBalance();
+  }
 
-    // Try to sync with WalletController if available
+  Future<void> fetchWalletBalance() async {
     try {
-      if (Get.isRegistered<WalletController>()) {
-        final walletController = Get.find<WalletController>();
-        balance.value = walletController.balance.value;
-      }
-    } catch (_) {}
+      final wallet = await GameWalletService.fetchBalance();
+      balance.value = wallet.coins;
+    } on Exception catch (error) {
+      print('[CUSTOMER_REWARDS] Wallet balance error: $error');
+    }
   }
 
   Future<void> fetchRewards() async {
@@ -257,49 +235,6 @@ class RewardsController extends GetxController {
       referral: rawReferral == null
           ? null
           : _ReferralDetails.fromJson(rawReferral),
-    );
-  }
-
-  void claimToday() {
-    if (isTodayClaimed.value) return;
-
-    // Day 4 is current
-    claimedDays[4] = true;
-    isTodayClaimed.value = true;
-
-    final rewardAmount = checkInRewards[4] ?? 50;
-    final currentBalance = balance.value;
-    if (currentBalance != null) {
-      balance.value = currentBalance + rewardAmount;
-    }
-
-    // Also update WalletController if it exists
-    try {
-      if (Get.isRegistered<WalletController>()) {
-        final walletController = Get.find<WalletController>();
-        final walletBalance = walletController.balance.value;
-        if (walletBalance != null) {
-          walletController.balance.value = walletBalance + rewardAmount;
-        }
-      }
-    } catch (_) {}
-
-    Get.snackbar(
-      'Claimed Successfully!',
-      'You received $rewardAmount bonus coins!',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: const Color(0xFF1B1632),
-      colorText: Colors.white,
-      borderColor: const Color(0xFFFF58D6),
-      borderWidth: 1,
-      borderRadius: 16,
-      margin: const EdgeInsets.all(16),
-      icon: const Icon(
-        Icons.check_circle_outline,
-        color: Colors.green,
-        size: 28,
-      ),
-      duration: const Duration(seconds: 3),
     );
   }
 

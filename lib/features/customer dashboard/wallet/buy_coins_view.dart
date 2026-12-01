@@ -43,7 +43,7 @@ class BuyCoinsView extends GetView<WalletController> {
                   const Spacer(),
                   if (showHeaderActions) ...[
                     IconButton(
-                      onPressed: () {},
+                      onPressed: () => Get.toNamed('/search'),
                       icon: const Icon(
                         Icons.search_outlined,
                         color: Colors.white70,
@@ -51,7 +51,7 @@ class BuyCoinsView extends GetView<WalletController> {
                       ),
                     ),
                     IconButton(
-                      onPressed: () {},
+                      onPressed: () => Get.toNamed('/rewards'),
                       icon: const Icon(
                         Icons.card_giftcard_outlined,
                         color: Colors.white70,
@@ -59,29 +59,13 @@ class BuyCoinsView extends GetView<WalletController> {
                       ),
                     ),
                   ],
-                  Stack(
-                    children: [
-                      IconButton(
-                        onPressed: () => Get.toNamed('/notifications'),
-                        icon: const Icon(
-                          Icons.notifications_none,
-                          color: Colors.white70,
-                          size: 22,
-                        ),
-                      ),
-                      Positioned(
-                        right: 12,
-                        top: 12,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: accentColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ],
+                  IconButton(
+                    onPressed: () => Get.toNamed('/notifications'),
+                    icon: const Icon(
+                      Icons.notifications_none,
+                      color: Colors.white70,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 4),
                   // Coin Balance Pill

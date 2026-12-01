@@ -415,7 +415,7 @@ class CreatorsView extends GetView<CreatorsController> {
                         final isOnline =
                             c['online'] == true ||
                             c['status']?.toString().toLowerCase() == 'active';
-                        final state = (c['state'] ?? 'India').toString();
+                        final state = (c['state'] ?? '').toString();
                         final gender = (c['gender'] ?? '').toString();
 
                         final creatorMap = {
@@ -433,11 +433,11 @@ class CreatorsView extends GetView<CreatorsController> {
                           'gender': gender,
                           'email': (c['email'] ?? '').toString(),
                           'phone': (c['phone'] ?? '').toString(),
-                          'status': (c['status'] ?? 'Active').toString(),
+                          'status': (c['status'] ?? '').toString(),
                           'online': isOnline.toString(),
                           'created_at': (c['created_at'] ?? '').toString(),
-                          'rating': (c['rating'] ?? '5.0').toString(),
-                          'price': (c['price'] ?? '5 coins/min').toString(),
+                          'rating': (c['rating'] ?? '').toString(),
+                          'price': (c['price'] ?? '').toString(),
                         };
 
                         return GestureDetector(
@@ -612,22 +612,24 @@ class CreatorsView extends GetView<CreatorsController> {
                                                     size: 13,
                                                   ),
                                                   const SizedBox(width: 3),
-                                                  Flexible(
-                                                    child: Text(
-                                                      state,
-                                                      style: const TextStyle(
-                                                        color: Colors.white70,
-                                                        fontSize: 12,
+                                                  if (state.isNotEmpty)
+                                                    Flexible(
+                                                      child: Text(
+                                                        state,
+                                                        style: const TextStyle(
+                                                          color: Colors.white70,
+                                                          fontSize: 12,
+                                                        ),
+                                                        overflow:
+                                                            TextOverflow.ellipsis,
                                                       ),
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
                                                     ),
-                                                  ),
                                                 ],
                                               ),
                                             ),
                                             const SizedBox(width: 6),
-                                            Container(
+                                            if ((c['status'] ?? '').toString().isNotEmpty)
+                                              Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
                                                     horizontal: 6,
@@ -649,10 +651,7 @@ class CreatorsView extends GetView<CreatorsController> {
                                                 ),
                                               ),
                                               child: Text(
-                                                c['status'] ??
-                                                    (isOnline
-                                                        ? 'Active'
-                                                        : 'Offline'),
+                                                c['status'],
                                                 style: TextStyle(
                                                   color: isOnline
                                                       ? const Color(0xFF00E676)
@@ -797,7 +796,7 @@ class CreatorsView extends GetView<CreatorsController> {
                   onChanged: (val) =>
                       filterText.value = val.trim().toLowerCase(),
                   decoration: InputDecoration(
-                    hintText: 'Search state (e.g. Tamilnadu, Karnataka)...',
+                    hintText: 'Search by state...',
                     hintStyle: const TextStyle(
                       color: Colors.white38,
                       fontSize: 14,

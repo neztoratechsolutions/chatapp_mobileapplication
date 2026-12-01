@@ -145,232 +145,189 @@ class RewardsView extends GetView<RewardsController> {
                     const SizedBox(height: 12),
 
                     // Daily streak
-                    Obx(
-                      () => Container(
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF30205A), Color(0xFF17132F)],
-                          ),
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(
-                            color: const Color(0xFFB36BFF).withOpacity(0.35),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF9555FF).withOpacity(0.12),
-                              blurRadius: 28,
-                              offset: const Offset(0, 12),
-                            ),
-                          ],
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF30205A), Color(0xFF17132F)],
                         ),
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned(
-                              right: -24,
-                              top: -34,
-                              child: Container(
-                                width: 140,
-                                height: 140,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: RadialGradient(
-                                    colors: [
-                                      const Color(0xFFFF58D6).withOpacity(0.22),
-                                      const Color(0xFFFF58D6).withOpacity(0),
-                                    ],
-                                  ),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                          color: const Color(0xFFB36BFF).withOpacity(0.35),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF9555FF).withOpacity(0.12),
+                            blurRadius: 28,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned(
+                            right: -24,
+                            top: -34,
+                            child: Container(
+                              width: 140,
+                              height: 140,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    const Color(0xFFFF58D6).withOpacity(0.22),
+                                    const Color(0xFFFF58D6).withOpacity(0),
+                                  ],
                                 ),
                               ),
                             ),
-                            Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        width: 46,
-                                        height: 46,
-                                        decoration: BoxDecoration(
-                                          gradient: const LinearGradient(
-                                            colors: [
-                                              Color(0xFF9555FF),
-                                              Color(0xFFFF58D6),
-                                            ],
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            16,
-                                          ),
-                                        ),
-                                        child: const Icon(
-                                          Icons.local_fire_department_rounded,
-                                          color: Colors.white,
-                                          size: 25,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'Daily streak',
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 19,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                            SizedBox(height: 3),
-                                            Text(
-                                              'Check in every day for more coins',
-                                              style: TextStyle(
-                                                color: Colors.white60,
-                                                fontSize: 12,
-                                              ),
-                                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 46,
+                                      height: 46,
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFF9555FF),
+                                            Color(0xFFFF58D6),
                                           ],
                                         ),
+                                        borderRadius: BorderRadius.circular(16),
                                       ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 7,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withOpacity(0.08),
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.white.withOpacity(
-                                              0.1,
+                                      child: const Icon(
+                                        Icons.local_fire_department_rounded,
+                                        color: Colors.white,
+                                        size: 25,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Daily streak',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 19,
+                                              fontWeight: FontWeight.w800,
                                             ),
                                           ),
-                                        ),
-                                        child: const Text(
-                                          'DAY 4 / 7',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            letterSpacing: 0.6,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 22),
-                                  const Text(
-                                    'Your rewards',
-                                    style: TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
-                                      children: List.generate(7, (index) {
-                                        final dayNum = index + 1;
-                                        return Padding(
-                                          padding: EdgeInsets.only(
-                                            right: dayNum == 7 ? 0 : 9,
-                                          ),
-                                          child: _buildDayPill(
-                                            dayNum: dayNum,
-                                            coins:
-                                                controller
-                                                    .checkInRewards[dayNum] ??
-                                                10,
-                                            isClaimed:
-                                                controller
-                                                    .claimedDays[dayNum] ??
-                                                false,
-                                            isCurrent: dayNum == 4,
-                                            width: 62,
-                                          ),
-                                        );
-                                      }),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 20),
-                                  InkWell(
-                                    onTap: controller.isTodayClaimed.value
-                                        ? null
-                                        : controller.claimToday,
-                                    borderRadius: BorderRadius.circular(18),
-                                    child: Container(
-                                      height: 52,
-                                      width: double.infinity,
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors:
-                                              controller.isTodayClaimed.value
-                                              ? [
-                                                  const Color(
-                                                    0xFF9555FF,
-                                                  ).withOpacity(0.55),
-                                                  const Color(
-                                                    0xFFFF58D6,
-                                                  ).withOpacity(0.55),
-                                                ]
-                                              : const [
-                                                  Color(0xFF9555FF),
-                                                  Color(0xFFFF58D6),
-                                                ],
-                                        ),
-                                        borderRadius: BorderRadius.circular(18),
-                                        boxShadow:
-                                            controller.isTodayClaimed.value
-                                            ? null
-                                            : [
-                                                BoxShadow(
-                                                  color: accentColor
-                                                      .withOpacity(0.25),
-                                                  blurRadius: 18,
-                                                  offset: const Offset(0, 6),
-                                                ),
-                                              ],
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            controller.isTodayClaimed.value
-                                                ? Icons.check_circle_outline
-                                                : Icons.bolt_rounded,
-                                            color: Colors.white,
-                                            size: 19,
-                                          ),
-                                          const SizedBox(width: 8),
+                                          SizedBox(height: 3),
                                           Text(
-                                            controller.isTodayClaimed.value
-                                                ? 'Reward claimed'
-                                                : "Claim today's reward",
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 15,
+                                            'Check-in rewards are temporarily unavailable',
+                                            style: TextStyle(
+                                              color: Colors.white60,
+                                              fontSize: 12,
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 7,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.08),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
+                                          color: Colors.white.withOpacity(0.1),
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Unavailable',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 22),
+                                const Text(
+                                  'Daily rewards',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: const Color(
+                                      0xFF1D1936,
+                                    ).withOpacity(0.55),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: Colors.white.withOpacity(0.08),
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    children: [
+                                      Icon(
+                                        Icons.info_outline,
+                                        color: Colors.white54,
+                                        size: 20,
+                                      ),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          'Reward details will appear here when check-in is available.',
+                                          style: TextStyle(
+                                            color: Colors.white60,
+                                            fontSize: 12,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 52,
+                                  child: ElevatedButton(
+                                    onPressed: null,
+                                    style: ElevatedButton.styleFrom(
+                                      disabledBackgroundColor: Colors.white
+                                          .withOpacity(0.08),
+                                      disabledForegroundColor: Colors.white54,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(18),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Check-in unavailable',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
 
@@ -441,41 +398,11 @@ class RewardsView extends GetView<RewardsController> {
                                   ],
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFFFB300,
-                                  ).withOpacity(0.12),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Row(
-                                  children: [
-                                    Icon(
-                                      Icons.monetization_on_rounded,
-                                      color: Color(0xFFFFC857),
-                                      size: 15,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      '500',
-                                      style: TextStyle(
-                                        color: Color(0xFFFFD56F),
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
                             ],
                           ),
                           const SizedBox(height: 18),
                           const Text(
-                            'Get 500 coins for each friend who joins.',
+                            'Invite friends using your referral link.',
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 13,
@@ -569,7 +496,8 @@ class RewardsView extends GetView<RewardsController> {
                                 Expanded(
                                   child: _buildReferralStat(
                                     icon: Icons.people_alt_outlined,
-                                    value: '${controller.friendsJoined.value}',
+                                    value:
+                                        '${controller.friendsJoined.value ?? '—'}',
                                     label: 'Friends joined',
                                   ),
                                 ),
@@ -577,7 +505,8 @@ class RewardsView extends GetView<RewardsController> {
                                 Expanded(
                                   child: _buildReferralStat(
                                     icon: Icons.savings_outlined,
-                                    value: '${controller.coinsEarned.value}',
+                                    value:
+                                        '${controller.coinsEarned.value ?? '—'}',
                                     label: 'Coins earned',
                                   ),
                                 ),
@@ -819,95 +748,6 @@ class RewardsView extends GetView<RewardsController> {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  // Build Day pill matching reference mock-up
-  Widget _buildDayPill({
-    required int dayNum,
-    required int coins,
-    required bool isClaimed,
-    required bool isCurrent,
-    required double width,
-  }) {
-    // Styling colors based on status
-    final Color textColor = isCurrent
-        ? Colors.white
-        : (isClaimed ? const Color(0xFF00E676) : Colors.white70);
-
-    final Color dayLabelColor = isCurrent
-        ? Colors.white.withOpacity(0.8)
-        : (isClaimed ? const Color(0x9900E676) : Colors.white30);
-
-    return Container(
-      width: width,
-      height: 84,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: isCurrent
-            ? const LinearGradient(
-                colors: [Color(0xFF9555FF), Color(0xFFFF58D6)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              )
-            : null,
-        color: isCurrent
-            ? null
-            : (isClaimed
-                  ? const Color(0x1F00E676) // transparent green
-                  : const Color(0xFF1D1936).withOpacity(0.4)),
-        border: Border.all(
-          color: isCurrent
-              ? Colors.transparent
-              : (isClaimed
-                    ? const Color(0x3300E676)
-                    : Colors.white.withOpacity(0.08)),
-          width: 1,
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            'Day\n$dayNum',
-            style: TextStyle(
-              color: dayLabelColor,
-              fontSize: 10,
-              height: 1.1,
-              fontWeight: isCurrent ? FontWeight.w600 : FontWeight.normal,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '$coins',
-            style: TextStyle(
-              color: textColor,
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 4),
-          // Checked indicator or space
-          if (isClaimed)
-            const Icon(
-              Icons.check_circle_outline,
-              color: Color(0xFF00E676),
-              size: 12,
-            )
-          else if (isCurrent)
-            Container(
-              width: 4,
-              height: 4,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-            )
-          else
-            const SizedBox(height: 12),
         ],
       ),
     );

@@ -6,7 +6,10 @@ class BottomNavController extends GetxController {
 
   void changeTab(int i) {
     index.value = i;
-    if (i == 4 && Get.isRegistered<ProfileController>()) {
+    if (i == 4) {
+      if (!Get.isRegistered<ProfileController>()) {
+        Get.lazyPut<ProfileController>(() => ProfileController(), fenix: true);
+      }
       Get.find<ProfileController>().fetchUserProfile();
     }
   }

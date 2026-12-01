@@ -29,6 +29,12 @@ import 'features/customer dashboard/notifications/notifications_binding.dart';
 import 'features/customer dashboard/notifications/notifications_view.dart';
 import 'features/customer dashboard/rewards/rewards_binding.dart';
 import 'features/customer dashboard/rewards/rewards_view.dart';
+import 'features/customer dashboard/game/color_connect_binding.dart';
+import 'features/customer dashboard/game/color_connect_view.dart';
+import 'features/customer dashboard/game/scratch_binding.dart';
+import 'features/customer dashboard/game/scratch_view.dart';
+import 'features/customer dashboard/game/game_history_binding.dart';
+import 'features/customer dashboard/game/game_history_view.dart';
 import 'features/customer dashboard/favorites/favorites_binding.dart';
 import 'features/customer dashboard/favorites/favorites_view.dart';
 import 'features/customer dashboard/following/following_binding.dart';
@@ -159,6 +165,21 @@ class MyApp extends StatelessWidget {
           name: '/rewards',
           page: () => const RewardsView(),
           binding: RewardsBinding(),
+        ),
+        GetPage(
+          name: '/color-connect',
+          page: () => const ColorConnectView(),
+          binding: ColorConnectBinding(),
+        ),
+        GetPage(
+          name: '/scratch-win',
+          page: () => const ScratchView(),
+          binding: ScratchBinding(),
+        ),
+        GetPage(
+          name: '/game-history',
+          page: () => const GameHistoryView(),
+          binding: GameHistoryBinding(),
         ),
         GetPage(
           name: '/favorites',

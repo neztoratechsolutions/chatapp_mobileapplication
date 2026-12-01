@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/api_endpoints.dart';
 import '../../../core/base_url.dart';
+import '../../../core/services/game_wallet_service.dart';
 import '../../../core/services/session_service.dart';
 
 class HomeController extends GetxController {
   // Status: Online / Offline for Customer
-  final isOnline = true.obs;
+  final isOnline = RxnBool();
   final isUpdatingStatus = false.obs;
   final userId = 0.obs;
+  final walletBalance = RxnInt();
+  final walletCurrency = ''.obs;
+  final walletError = ''.obs;
 
   // Real Online Creators fetched from GET /user-status/online-users
   final onlineCreators = <Map<String, String>>[].obs;
@@ -24,7 +28,7 @@ class HomeController extends GetxController {
 
   // Selected filter for Trending section
   final selectedFilter = 'All'.obs;
-  final filterOptions = <String>['All', 'Maharashtra', 'Delhi', 'Karnataka', 'Tamil Nadu'].obs;
+  final filterOptions = <String>['All'].obs;
 
   final GetConnect _connect = GetConnect();
 
@@ -36,11 +40,44 @@ class HomeController extends GetxController {
     fetchStates();
     fetchOnlineCreators();
     fetchTrendingCreators();
+    fetchWalletBalance();
   }
 
   Future<void> _loadUserSession() async {
     userId.value = await SessionService.getUserId();
     print('Home View loaded with Customer User ID: ${userId.value}');
+    if (userId.value > 0) {
+      await fetchCustomerAvailability();
+    }
+  }
+
+  Future<void> fetchCustomerAvailability() async {
+    final id = userId.value;
+    if (id <= 0) return;
+
+    final url = ApiEndpoints.userProfileUrl(id);
+    try {
+      final token = await SessionService.getToken();
+      final response = await _connect.get(
+        url,
+        headers: {
+          'Accept': 'application/json',
+          if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+        },
+      );
+      print('[CUSTOMER_AVAILABILITY] Endpoint: $url');
+      print('[CUSTOMER_AVAILABILITY] Status code: ${response.statusCode}');
+      print('[CUSTOMER_AVAILABILITY] Response body: ${response.body}');
+
+      if (response.statusCode != 200 || response.body is! Map) return;
+      final body = response.body as Map;
+      final profile = body['data'] is Map ? body['data'] as Map : body;
+      if (profile['is_online'] is bool) {
+        isOnline.value = profile['is_online'] as bool;
+      }
+    } on Exception catch (error) {
+      print('[CUSTOMER_AVAILABILITY] Error: $error');
+    }
   }
 
   /// Pull-to-refresh handler
@@ -49,7 +86,20 @@ class HomeController extends GetxController {
       _loadUserSession(),
       fetchOnlineCreators(),
       fetchTrendingCreators(),
+      fetchWalletBalance(),
     ]);
+  }
+
+  Future<void> fetchWalletBalance() async {
+    walletError.value = '';
+    try {
+      final wallet = await GameWalletService.fetchBalance();
+      walletBalance.value = wallet.coins;
+      walletCurrency.value = wallet.currency;
+    } on Exception catch (error) {
+      walletError.value = 'Wallet balance is unavailable.';
+      print('[HOME_WALLET] Error: $error');
+    }
   }
 
   /// Set filter for trending creators
@@ -234,7 +284,7 @@ class HomeController extends GetxController {
     for (final item in rawList) {
       if (item is Map) {
         final id = (item['id'] ?? item['user_id'] ?? '').toString();
-        final name = (item['display_name'] ?? item['name'] ?? item['username'] ?? 'Creator $id').toString().trim();
+        final name = (item['display_name'] ?? item['name'] ?? item['username'] ?? '').toString().trim();
         final rawPhoto = (item['profile_photo'] ?? item['image'] ?? item['photo'] ?? item['avatar'] ?? '').toString().trim();
         final photo = buildFullImageUrl(rawPhoto);
 
@@ -252,20 +302,18 @@ class HomeController extends GetxController {
             state = 'State $sId';
           }
         }
-        if (state.isEmpty) {
-          state = (item['location'] ?? 'India').toString();
-        }
+        if (state.isEmpty) state = (item['location'] ?? '').toString();
 
         // Reviews parsing: { "average_rating": 0, "total_reviews": 0 }
-        String rating = 'New';
-        String followers = '0 reviews';
+        String rating = '';
+        String followers = '';
         if (item['reviews'] != null && item['reviews'] is Map) {
           final r = item['reviews'] as Map;
           final avg = r['average_rating'];
           final tot = r['total_reviews'];
           if (avg != null) {
             final numVal = double.tryParse(avg.toString()) ?? 0;
-            rating = numVal > 0 ? numVal.toStringAsFixed(1) : 'New';
+            rating = numVal > 0 ? numVal.toStringAsFixed(1) : '';
           }
           if (tot != null) {
             followers = '$tot reviews';
@@ -275,19 +323,25 @@ class HomeController extends GetxController {
         }
 
         // Pricing parsing: { "chat_amount": 100, "voice_call_amount": 200, "video_call_amount": 500 }
-        String chat = '₹100/m';
-        String voice = '₹200/m';
-        String video = '₹500/m';
+        String chat = '';
+        String voice = '';
+        String video = '';
         if (item['pricing'] != null && item['pricing'] is Map) {
           final p = item['pricing'] as Map;
           if (p['chat_amount'] != null) {
             chat = '₹${p['chat_amount']}/m';
+          } else if (item['chat'] != null) {
+            chat = item['chat'].toString();
           }
           if (p['voice_call_amount'] != null) {
             voice = '₹${p['voice_call_amount']}/m';
+          } else if (item['voice'] != null) {
+            voice = item['voice'].toString();
           }
           if (p['video_call_amount'] != null) {
             video = '₹${p['video_call_amount']}/m';
+          } else if (item['video'] != null) {
+            video = item['video'].toString();
           }
         } else {
           if (item['chat'] != null) chat = item['chat'].toString();
@@ -295,10 +349,10 @@ class HomeController extends GetxController {
           if (item['video'] != null) video = item['video'].toString();
         }
 
-        final bio = (item['bio'] ?? item['description'] ?? "Hey there! Let's connect & vibe ✨").toString();
+        final bio = (item['bio'] ?? item['description'] ?? '').toString();
         final email = (item['email'] ?? '').toString();
         final phone = (item['phone'] ?? '').toString();
-        final language = (item['language'] ?? 'English').toString();
+        final language = (item['language'] ?? '').toString();
         final isOnline = (item['is_online'] == true).toString();
         final tag = isOnline == 'true' ? 'Online Now' : 'Creator';
 
@@ -314,6 +368,7 @@ class HomeController extends GetxController {
           'bio': bio,
           'language': language,
           'rating': rating,
+          'is_verified': (item['is_verified'] == true).toString(),
           'followers': followers,
           'chat': chat,
           'voice': voice,
@@ -331,16 +386,15 @@ class HomeController extends GetxController {
     if (isUpdatingStatus.value) return;
     isUpdatingStatus.value = true;
 
-    if (userId.value <= 0) {
-      userId.value = await SessionService.getUserId();
-    }
-    if (userId.value <= 0) {
-      userId.value = 21; // Fallback customer user id
-    }
-
-    final targetStatus = !isOnline.value;
-
     try {
+      if (userId.value <= 0) {
+        userId.value = await SessionService.getUserId();
+      }
+      if (userId.value <= 0) {
+        throw Exception('No signed-in customer ID is available');
+      }
+
+      final targetStatus = isOnline.value != true;
       final body = {
         'user_id': userId.value,
         'is_online': targetStatus,
@@ -397,25 +451,41 @@ class HomeController extends GetxController {
 
         Get.snackbar(
           'Status Updated',
-          isOnline.value
+          isOnline.value == true
               ? 'You are now Online and visible to creators'
               : 'You are now Offline',
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor:
-              isOnline.value ? const Color(0xFF0F3223) : const Color(0xFF221F35),
+              isOnline.value == true
+                  ? const Color(0xFF0F3223)
+                  : const Color(0xFF221F35),
           colorText: Colors.white,
           icon: Icon(
             Icons.power_settings_new_rounded,
-            color: isOnline.value ? const Color(0xFF00E676) : Colors.white54,
+            color: isOnline.value == true
+                ? const Color(0xFF00E676)
+                : Colors.white54,
           ),
           duration: const Duration(seconds: 2),
         );
       } else {
-        isOnline.value = targetStatus;
+        Get.snackbar(
+          'Status update failed',
+          'The server did not update your availability.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: const Color(0xFF221F35),
+          colorText: Colors.white,
+        );
       }
     } catch (e) {
       print('Customer status update error: $e');
-      isOnline.value = targetStatus;
+      Get.snackbar(
+        'Status update failed',
+        'Your availability was not changed.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF221F35),
+        colorText: Colors.white,
+      );
     } finally {
       isUpdatingStatus.value = false;
     }

@@ -28,9 +28,10 @@ class ProfileController extends GetxController {
     {'title': 'Wallet', 'icon': Icons.account_balance_wallet_outlined},
     {'title': 'Following', 'icon': Icons.people_outline_rounded},
     {'title': 'Favorite Creators', 'icon': Icons.favorite_border},
-    {'title': 'Rewards & Check-in', 'icon': Icons.emoji_events_outlined},
+    {'title': 'Rewards', 'icon': Icons.emoji_events_outlined},
     {'title': 'Notifications', 'icon': Icons.notifications_none},
     {'title': 'Games', 'icon': Icons.videogame_asset_outlined},
+    {'title': 'Game History', 'icon': Icons.history},
     {'title': 'Settings', 'icon': Icons.settings_outlined},
     {'title': 'Customer Support', 'icon': Icons.support_agent_outlined},
     {'title': 'Logout', 'icon': Icons.logout, 'isLogout': true},
@@ -58,9 +59,13 @@ class ProfileController extends GetxController {
       id = await SessionService.getUserId();
     }
 
-    // 3. Fallback to cached default if needed
     if (id <= 0) {
-      id = 21;
+      Get.snackbar(
+        'Profile unavailable',
+        'No signed-in customer ID is available.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
     }
 
     userId.value = id;
@@ -157,7 +162,7 @@ class ProfileController extends GetxController {
           }
         }
 
-        location.value = loc.isNotEmpty ? loc : 'India';
+        location.value = loc;
 
         // Keep session updated with fresh details
         await SessionService.saveLoginSession(

@@ -8,7 +8,6 @@ class CallView extends GetView<CallController> {
   @override
   Widget build(BuildContext context) {
     final accentColor = const Color(0xFFFF58D6);
-    final primaryColor = const Color(0xFF8D32F0);
 
     return Scaffold(
       body: Stack(
@@ -40,10 +39,10 @@ class CallView extends GetView<CallController> {
                       ? 'Video call'
                       : 'Voice call';
                   final rateStr = controller.callType.value == 'video'
-                      ? (controller.creator['video'] ?? '30 coins/min')
-                      : (controller.creator['voice'] ?? '15 coins/min');
+                      ? (controller.creator['video'] ?? '')
+                      : (controller.creator['voice'] ?? '');
                   return Text(
-                    '$textCallType · $rateStr',
+                    rateStr.isEmpty ? textCallType : '$textCallType · $rateStr',
                     style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 14,
@@ -139,9 +138,25 @@ class CallView extends GetView<CallController> {
 
                 const SizedBox(height: 24),
 
-                // Dynamic Duration Timer
-                Obx(
-                  () => Text(
+                Obx(() {
+                  if (controller.callType.value == 'video' &&
+                      !controller.isConnected.value &&
+                      controller.callStatus.value.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 32),
+                      child: Text(
+                        'Video calling will be available when the video service is connected.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white54,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
+                    );
+                  }
+
+                  return Text(
                     controller.formattedDuration,
                     style: TextStyle(
                       color: accentColor,
@@ -149,143 +164,33 @@ class CallView extends GetView<CallController> {
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1.0,
                     ),
-                  ),
-                ),
+                  );
+                }),
 
                 const SizedBox(height: 12),
 
-                // Coin Balance Counter
-                Obx(
-                  () => Text(
-                    'Balance: ${controller.balance.value} coins',
-                    style: const TextStyle(color: Colors.white54, fontSize: 14),
-                  ),
-                ),
-
                 const Spacer(flex: 3),
 
-                // Custom Navigation/Control Bottom Bar
-                Container(
-                  margin: const EdgeInsets.only(bottom: 20, left: 8, right: 8),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 10,
-                    horizontal: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xE60F0B21),
-                    borderRadius: BorderRadius.circular(32),
-                    border: Border.all(color: Colors.white10, width: 1),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _buildTabItem(Icons.home_outlined, 'Home'),
-                      Obx(
-                        () => _buildCallCircleButton(
-                          controller.isMuted.value ? Icons.mic_off : Icons.mic,
-                          controller.isMuted.value,
-                          controller.toggleMute,
-                        ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: OutlinedButton.icon(
+                    onPressed: controller.closeCallScreen,
+                    icon: const Icon(Icons.close),
+                    label: const Text('Close'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white24),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 14,
                       ),
-                      _buildTabItem(Icons.people_alt_outlined, 'Creators'),
-                      _buildGiftCircleButton(),
-                      _buildHangUpButton(),
-                      _buildTabItem(Icons.chat_bubble_outline, 'Chat'),
-                      Obx(
-                        () => _buildCallCircleButton(
-                          controller.isSpeakerOn.value
-                              ? Icons.volume_up
-                              : Icons.volume_off,
-                          controller.isSpeakerOn.value,
-                          controller.toggleSpeaker,
-                        ),
-                      ),
-                      _buildTabItem(Icons.videogame_asset_outlined, 'Games'),
-                      _buildTabItem(Icons.person_outline, 'Profile'),
-                    ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  // Normal navigation tab item
-  Widget _buildTabItem(IconData icon, String label) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: Colors.white70, size: 18),
-        const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 8)),
-      ],
-    );
-  }
-
-  // Call feature circle buttons (Mute, Speaker)
-  Widget _buildCallCircleButton(
-    IconData icon,
-    bool isActive,
-    VoidCallback onTap,
-  ) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isActive ? const Color(0xFFFF58D6) : const Color(0xFF221838),
-          border: Border.all(color: Colors.white10),
-        ),
-        child: Icon(icon, color: Colors.white, size: 18),
-      ),
-    );
-  }
-
-  // Gift button
-  Widget _buildGiftCircleButton() {
-    return GestureDetector(
-      onTap: controller.sendGift,
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: const Color(0xFF221838),
-          border: Border.all(color: Colors.white10),
-        ),
-        child: const Icon(
-          Icons.card_giftcard,
-          color: Color(0xFFFF58D6),
-          size: 18,
-        ),
-      ),
-    );
-  }
-
-  // Red Hangup Button
-  Widget _buildHangUpButton() {
-    return GestureDetector(
-      onTap: controller.hangUp,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: const Color(0xFFFF3B30),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFFF3B30).withOpacity(0.4),
-              blurRadius: 12,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: const Icon(Icons.call_end, color: Colors.white, size: 20),
       ),
     );
   }

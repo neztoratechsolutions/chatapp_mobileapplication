@@ -74,17 +74,19 @@ class HomeView extends GetView<HomeController> {
                           ),
                         ],
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.monetization_on_rounded, size: 16, color: Colors.white),
-                          SizedBox(width: 5),
-                          Text(
-                            '500',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                          const Icon(Icons.monetization_on_rounded, size: 16, color: Colors.white),
+                          const SizedBox(width: 5),
+                          Obx(
+                            () => Text(
+                              controller.walletBalance.value?.toString() ?? '—',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ],
@@ -97,11 +99,15 @@ class HomeView extends GetView<HomeController> {
 
               // 2. Customer Online / Offline Status Toggle Card
               Obx(() {
-                final isOnline = controller.isOnline.value;
+                final status = controller.isOnline.value;
+                final isOnline = status == true;
+                final statusKnown = status != null;
                 final isUpdating = controller.isUpdatingStatus.value;
 
                 return GestureDetector(
-                  onTap: isUpdating ? null : controller.toggleOnlineStatus,
+                  onTap: isUpdating || !statusKnown
+                      ? null
+                      : controller.toggleOnlineStatus,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 350),
                     curve: Curves.easeInOut,
@@ -186,7 +192,11 @@ class HomeView extends GetView<HomeController> {
                               Row(
                                 children: [
                                   Text(
-                                    isOnline ? 'You are Online' : 'You are Offline',
+                                    !statusKnown
+                                        ? 'Availability unavailable'
+                                        : isOnline
+                                        ? 'You are Online'
+                                        : 'You are Offline',
                                     style: TextStyle(
                                       color: isOnline ? Colors.white : Colors.white70,
                                       fontSize: 16,
@@ -203,7 +213,11 @@ class HomeView extends GetView<HomeController> {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Text(
-                                      isOnline ? 'ACTIVE' : 'IDLE',
+                                      !statusKnown
+                                          ? 'UNKNOWN'
+                                          : isOnline
+                                          ? 'ACTIVE'
+                                          : 'IDLE',
                                       style: TextStyle(
                                         color: isOnline ? const Color(0xFF00E676) : Colors.white38,
                                         fontSize: 10,
@@ -216,7 +230,9 @@ class HomeView extends GetView<HomeController> {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                isOnline
+                                !statusKnown
+                                    ? 'Your availability status is unavailable.'
+                                    : isOnline
                                     ? 'Visible to creators · ready for incoming chats & calls'
                                     : 'Hidden from discovery · tap to go online',
                                 style: TextStyle(
@@ -339,7 +355,7 @@ class HomeView extends GetView<HomeController> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Instant video, voice & chat with verified creators.',
+                      'Connect with creators through chat and voice.',
                       style: TextStyle(color: Colors.white60, fontSize: 13),
                     ),
                     const SizedBox(height: 16),
@@ -848,7 +864,8 @@ class HomeView extends GetView<HomeController> {
                       ],
                     ),
                   ),
-                  Container(
+                  if ((t['rating'] ?? '').isNotEmpty)
+                    Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.black.withOpacity(0.6),
@@ -861,7 +878,7 @@ class HomeView extends GetView<HomeController> {
                         const Icon(Icons.star_rounded, color: Color(0xFFFFD700), size: 14),
                         const SizedBox(width: 3),
                         Text(
-                          t['rating'] ?? '4.9',
+                          t['rating'] ?? '',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11,
@@ -921,15 +938,20 @@ class HomeView extends GetView<HomeController> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      const Icon(Icons.verified_rounded, color: Color(0xFF00E676), size: 16),
+                      if (t['is_verified'] == 'true') ...[
+                        const SizedBox(width: 6),
+                        const Icon(Icons.verified_rounded, color: Color(0xFF00E676), size: 16),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 3),
 
                   // State & Language
                   Text(
-                    '${t['state'] ?? 'India'} · ${t['language'] ?? 'English'}',
+                    [
+                      t['state'],
+                      t['language'],
+                    ].where((value) => value != null && value.toString().isNotEmpty).join(' · '),
                     style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 12,
@@ -939,16 +961,27 @@ class HomeView extends GetView<HomeController> {
                   const SizedBox(height: 8),
 
                   // Pricing Chips
-                  Row(
-                    children: [
-                      _buildMiniRate(Icons.chat_bubble_rounded, t['chat'] ?? '5/m'),
-                      const SizedBox(width: 6),
-                      _buildMiniRate(Icons.call_rounded, t['voice'] ?? '15/m'),
-                      const SizedBox(width: 6),
-                      _buildMiniRate(Icons.videocam_rounded, t['video'] ?? '30/m'),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                  if ([
+                    t['chat'],
+                    t['voice'],
+                    t['video'],
+                  ].any((value) => value != null && value.toString().isNotEmpty)) ...[
+                    Row(
+                      children: [
+                        if ((t['chat'] ?? '').toString().isNotEmpty)
+                          _buildMiniRate(Icons.chat_bubble_rounded, t['chat'].toString()),
+                        if ((t['voice'] ?? '').toString().isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          _buildMiniRate(Icons.call_rounded, t['voice'].toString()),
+                        ],
+                        if ((t['video'] ?? '').toString().isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          _buildMiniRate(Icons.videocam_rounded, t['video'].toString()),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
 
                   // Action Connect Button
                   SizedBox(

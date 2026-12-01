@@ -224,9 +224,9 @@ class FavoritesView extends GetView<FavoritesController> {
     final photo = (c['image'] ?? c['profile_photo'] ?? c['profile_image'] ?? '').toString();
     final name = (c['name'] ?? c['creator_name'] ?? c['display_name'] ?? 'Creator').toString();
     final initial = name.isNotEmpty ? name.substring(0, 1).toUpperCase() : 'C';
-    final state = (c['state'] ?? 'India').toString();
-    final language = (c['language'] ?? 'English').toString();
-    final rating = (c['rating'] ?? '4.9').toString();
+    final state = (c['state'] ?? '').toString();
+    final language = (c['language'] ?? '').toString();
+    final rating = (c['rating'] ?? '').toString();
     final isOnline = c['online'] == true || c['is_online'] == true;
 
     final creatorMap = c.map((key, val) => MapEntry(key, val.toString()));
@@ -324,29 +324,30 @@ class FavoritesView extends GetView<FavoritesController> {
                   // Rating and Red Heart Button
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.6),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.star_rounded, color: Color(0xFFFFD700), size: 14),
-                            const SizedBox(width: 3),
-                            Text(
-                              rating,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                      if (rating.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.6),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.star_rounded, color: Color(0xFFFFD700), size: 14),
+                              const SizedBox(width: 3),
+                              Text(
+                                rating,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                       const SizedBox(width: 8),
                       // Red Heart Icon to toggle/remove favorite
                       GestureDetector(
@@ -424,34 +425,46 @@ class FavoritesView extends GetView<FavoritesController> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      const Icon(Icons.verified_rounded, color: Color(0xFF00E676), size: 17),
+                      if (c['is_verified'] == true) ...[
+                        const SizedBox(width: 6),
+                        const Icon(Icons.verified_rounded, color: Color(0xFF00E676), size: 17),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 3),
 
                   // State & Language
-                  Text(
-                    '$state · $language',
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
+                  if (state.isNotEmpty || language.isNotEmpty)
+                    Text(
+                      [state, language].where((value) => value.isNotEmpty).join(' · '),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
+                  if (state.isNotEmpty || language.isNotEmpty)
+                    const SizedBox(height: 8),
 
                   // Pricing Chips
-                  Row(
-                    children: [
-                      _buildMiniRate(Icons.chat_bubble_rounded, c['chat'] ?? '₹100/m'),
-                      const SizedBox(width: 6),
-                      _buildMiniRate(Icons.call_rounded, c['voice'] ?? '₹200/m'),
-                      const SizedBox(width: 6),
-                      _buildMiniRate(Icons.videocam_rounded, c['video'] ?? '₹500/m'),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                  if ([c['chat'], c['voice'], c['video']]
+                      .any((value) => value != null && value.toString().isNotEmpty)) ...[
+                    Row(
+                      children: [
+                        if ((c['chat'] ?? '').toString().isNotEmpty)
+                          _buildMiniRate(Icons.chat_bubble_rounded, c['chat'].toString()),
+                        if ((c['voice'] ?? '').toString().isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          _buildMiniRate(Icons.call_rounded, c['voice'].toString()),
+                        ],
+                        if ((c['video'] ?? '').toString().isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          _buildMiniRate(Icons.videocam_rounded, c['video'].toString()),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
 
                   // Action Connect Button
                   SizedBox(
@@ -498,8 +511,8 @@ class FavoritesView extends GetView<FavoritesController> {
     final photo = (c['image'] ?? c['profile_photo'] ?? c['profile_image'] ?? '').toString();
     final name = (c['name'] ?? c['creator_name'] ?? c['display_name'] ?? 'Creator').toString();
     final initial = name.isNotEmpty ? name.substring(0, 1).toUpperCase() : 'C';
-    final state = (c['state'] ?? 'India').toString();
-    final rating = (c['rating'] ?? '4.9').toString();
+    final state = (c['state'] ?? '').toString();
+    final rating = (c['rating'] ?? '').toString();
 
     final creatorMap = c.map((key, val) => MapEntry(key, val.toString()));
 
@@ -557,7 +570,8 @@ class FavoritesView extends GetView<FavoritesController> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
+                  if (rating.isNotEmpty)
+                    Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                     decoration: BoxDecoration(
                       color: Colors.black.withOpacity(0.6),
@@ -609,22 +623,27 @@ class FavoritesView extends GetView<FavoritesController> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.verified_rounded, color: Color(0xFF00E676), size: 14),
+                      if (c['is_verified'] == true) ...[
+                        const SizedBox(width: 4),
+                        const Icon(Icons.verified_rounded, color: Color(0xFF00E676), size: 14),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    state,
-                    style: const TextStyle(color: Colors.white70, fontSize: 11),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    c['chat'] ?? '₹100/m',
-                    style: const TextStyle(color: Color(0xFFFF58D6), fontSize: 11, fontWeight: FontWeight.bold),
-                  ),
+                  if (state.isNotEmpty)
+                    Text(
+                      state,
+                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  if ((c['chat'] ?? '').toString().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      c['chat'].toString(),
+                      style: const TextStyle(color: Color(0xFFFF58D6), fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,

@@ -102,7 +102,17 @@ class CreatorsController extends GetxController {
       final displayName = name.isEmpty
           ? 'Creator ${item['id'] ?? ''}'.trim()
           : name;
-      final status = (item['status'] ?? 'Offline').toString().trim();
+      final statusValue = item['status'];
+      final hasOnlineStatus = item.containsKey('is_online') ||
+          item.containsKey('online') ||
+          statusValue != null;
+      final online = item['online'] == true ||
+          item['is_online'] == true ||
+          statusValue?.toString().toLowerCase() == 'active';
+      final status = (statusValue ??
+              (hasOnlineStatus ? (online ? 'Active' : 'Offline') : ''))
+          .toString()
+          .trim();
       final photo = buildFullImageUrl(item['profile_photo']?.toString());
 
       return <String, dynamic>{
@@ -114,9 +124,9 @@ class CreatorsController extends GetxController {
         'state': (item['state'] ?? '').toString(),
         'gender': (item['gender'] ?? '').toString(),
         'status': status,
-        'online': item['online'] == true || status.toLowerCase() == 'active',
-        'rating': (item['rating'] ?? '5.0').toString(),
-        'price': (item['price'] ?? '5 coins/min').toString(),
+        'online': online,
+        'rating': (item['rating'] ?? '').toString(),
+        'price': (item['price'] ?? '').toString(),
         'bio': (item['bio'] ?? '').toString(),
       };
     }).toList();

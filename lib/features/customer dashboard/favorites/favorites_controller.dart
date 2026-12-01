@@ -88,7 +88,7 @@ class FavoritesController extends GetxController {
           if (item is Map) {
             final rawPhoto = (item['profile_image'] ?? item['image'] ?? item['profile_photo'] ?? '').toString();
             final fullImage = _buildFullImageUrl(rawPhoto);
-            final cName = (item['creator_name'] ?? item['name'] ?? item['display_name'] ?? 'Creator').toString();
+            final cName = (item['creator_name'] ?? item['name'] ?? item['display_name'] ?? '').toString();
             final cId = item['creator_id'] ?? item['id'] ?? item['user_id'] ?? 0;
 
             parsedList.add({
@@ -102,13 +102,14 @@ class FavoritesController extends GetxController {
               'image': fullImage,
               'profile_image': fullImage,
               'profile_photo': fullImage,
-              'state': (item['state'] ?? item['state_name'] ?? 'India').toString(),
-              'language': (item['language'] ?? 'English').toString(),
-              'rating': item['rating']?.toString() ?? '4.9',
-              'chat': item['chat']?.toString() ?? '₹100/m',
-              'voice': item['voice']?.toString() ?? '₹200/m',
-              'video': item['video']?.toString() ?? '₹500/m',
-              'followers': item['followers']?.toString() ?? '1.2k',
+              'state': (item['state'] ?? item['state_name'] ?? '').toString(),
+              'language': (item['language'] ?? '').toString(),
+              'rating': item['rating']?.toString() ?? '',
+              'is_verified': item['is_verified'] == true,
+              'chat': item['chat']?.toString() ?? '',
+              'voice': item['voice']?.toString() ?? '',
+              'video': item['video']?.toString() ?? '',
+              'followers': item['followers']?.toString() ?? '',
               'online': item['online'] == true || item['is_online'] == true,
             });
           }
@@ -171,7 +172,7 @@ class FavoritesController extends GetxController {
             final avg = data['reviews']['average_rating'];
             if (avg != null) {
               final d = double.tryParse(avg.toString()) ?? 0;
-              current['rating'] = d > 0 ? d.toStringAsFixed(1) : 'New';
+              current['rating'] = d > 0 ? d.toStringAsFixed(1) : '';
             }
           }
           if (data['pricing'] != null && data['pricing'] is Map) {
@@ -183,10 +184,15 @@ class FavoritesController extends GetxController {
           if (data['is_online'] != null) {
             current['online'] = data['is_online'] == true;
           }
+          if (data['is_verified'] != null) {
+            current['is_verified'] = data['is_verified'] == true;
+          }
           favorites[index] = current;
         }
       }
-    } catch (_) {}
+    } catch (error) {
+      print('[GET FAVORITES API] Creator details error: $error');
+    }
   }
 
   /// Remove favorite by index

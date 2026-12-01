@@ -21,81 +21,91 @@ class WalletView extends GetView<WalletController> {
           children: [
             // Top App Bar
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 10.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8.0,
+                vertical: 10.0,
+              ),
               child: Row(
                 children: [
                   IconButton(
                     onPressed: () => Get.back(),
-                    icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+                    icon: const Icon(
+                      Icons.arrow_back,
+                      color: Colors.white,
+                      size: 24,
+                    ),
                   ),
                   const SizedBox(width: 4),
                   AppBrand(
                     logoSize: 32,
-                    maxNameWidth: (screenWidth * 0.32).clamp(84.0, 150.0).toDouble(),
+                    maxNameWidth: (screenWidth * 0.32)
+                        .clamp(84.0, 150.0)
+                        .toDouble(),
                   ),
                   const Spacer(),
                   if (showHeaderActions) ...[
                     IconButton(
-                      onPressed: () {},
-                      icon: const Icon(Icons.search_outlined, color: Colors.white70, size: 22),
+                      onPressed: () => Get.toNamed('/search'),
+                      icon: const Icon(
+                        Icons.search_outlined,
+                        color: Colors.white70,
+                        size: 22,
+                      ),
                     ),
                     IconButton(
-                      onPressed: () {},
-                      icon: const Icon(Icons.card_giftcard_outlined, color: Colors.white70, size: 22),
+                      onPressed: () => Get.toNamed('/rewards'),
+                      icon: const Icon(
+                        Icons.card_giftcard_outlined,
+                        color: Colors.white70,
+                        size: 22,
+                      ),
                     ),
                   ],
-                  Stack(
-                    children: [
-                      IconButton(
-                        onPressed: () => Get.toNamed('/notifications'),
-                        icon: const Icon(Icons.notifications_none, color: Colors.white70, size: 22),
-                      ),
-                      Positioned(
-                        right: 12,
-                        top: 12,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: accentColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ],
+                  IconButton(
+                    onPressed: () => Get.toNamed('/notifications'),
+                    icon: const Icon(
+                      Icons.notifications_none,
+                      color: Colors.white70,
+                      size: 22,
+                    ),
                   ),
                   const SizedBox(width: 4),
                   // Coin Balance Pill
-                  Obx(() => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFB300), Color(0xFFFF6F00)],
+                  Obx(
+                    () => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
                       ),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFF6F00).withOpacity(0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFB300), Color(0xFFFF6F00)],
                         ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        _buildSingleCoin(size: 14),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${controller.balance.value ?? '—'}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                            color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFF6F00).withOpacity(0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          _buildSingleCoin(size: 14),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${controller.balance.value ?? '—'}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  )),
+                  ),
                   const SizedBox(width: 8),
                 ],
               ),
@@ -121,10 +131,7 @@ class WalletView extends GetView<WalletController> {
                   const SizedBox(height: 4),
                   const Text(
                     'Manage your coins',
-                    style: TextStyle(
-                      color: Colors.white54,
-                      fontSize: 15,
-                    ),
+                    style: TextStyle(color: Colors.white54, fontSize: 15),
                   ),
                   const SizedBox(height: 24),
 
@@ -161,7 +168,9 @@ class WalletView extends GetView<WalletController> {
                       );
                     }
                     if (controller.coinPacks.isEmpty) {
-                      return _buildPackMessage('No quick packs are available right now.');
+                      return _buildPackMessage(
+                        'No quick packs are available right now.',
+                      );
                     }
 
                     return ListView.builder(
@@ -217,7 +226,11 @@ class WalletView extends GetView<WalletController> {
     );
   }
 
-  Widget _buildBalanceCard(BuildContext context, Color cardBg, Color accentColor) {
+  Widget _buildBalanceCard(
+    BuildContext context,
+    Color cardBg,
+    Color accentColor,
+  ) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -226,10 +239,7 @@ class WalletView extends GetView<WalletController> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF221A46),
-            Color(0xFF161131),
-          ],
+          colors: [Color(0xFF221A46), Color(0xFF161131)],
         ),
         boxShadow: [
           BoxShadow(
@@ -264,7 +274,10 @@ class WalletView extends GetView<WalletController> {
 
             // Card Content
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20.0,
+                vertical: 24.0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -279,20 +292,55 @@ class WalletView extends GetView<WalletController> {
                   const SizedBox(height: 12),
                   Obx(() {
                     final balance = controller.balance.value;
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildDoubleCoin(size: 32),
-                        const SizedBox(width: 14),
-                        Text(
-                          balance?.toString() ?? '—',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 40,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.5,
-                          ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            _buildDoubleCoin(size: 32),
+                            const SizedBox(width: 14),
+                            Text(
+                              balance?.toString() ?? '—',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 40,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            if (controller.currency.value.isNotEmpty) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                controller.currency.value,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
+                        if (controller.balanceError.value.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  controller.balanceError.value,
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: controller.fetchWalletBalance,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     );
                   }),
@@ -316,7 +364,9 @@ class WalletView extends GetView<WalletController> {
                               borderRadius: BorderRadius.circular(24),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFFFF58D6).withOpacity(0.4),
+                                  color: const Color(
+                                    0xFFFF58D6,
+                                  ).withOpacity(0.4),
                                   blurRadius: 12,
                                   offset: const Offset(0, 4),
                                 ),
@@ -431,9 +481,7 @@ class WalletView extends GetView<WalletController> {
             decoration: BoxDecoration(
               color: cardBg,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.08),
-              ),
+              border: Border.all(color: Colors.white.withOpacity(0.08)),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             child: Column(
@@ -443,9 +491,9 @@ class WalletView extends GetView<WalletController> {
                 const SizedBox(height: 10),
                 Text(
                   pack.coins.toString().replaceAllMapped(
-                        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-                        (Match m) => '${m[1]},',
-                      ),
+                    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+                    (Match m) => '${m[1]},',
+                  ),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 20,
@@ -463,7 +511,9 @@ class WalletView extends GetView<WalletController> {
                     ),
                   ),
                 ] else ...[
-                  const SizedBox(height: 18), // Spacer to keep heights consistent
+                  const SizedBox(
+                    height: 18,
+                  ), // Spacer to keep heights consistent
                 ],
                 const SizedBox(height: 8),
                 Text(
@@ -478,7 +528,6 @@ class WalletView extends GetView<WalletController> {
             ),
           ),
         ),
-
       ],
     );
   }
@@ -514,10 +563,7 @@ class WalletView extends GetView<WalletController> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFFFD54F),
-            Color(0xFFFFB300),
-          ],
+          colors: [Color(0xFFFFD54F), Color(0xFFFFB300)],
         ),
         border: Border.all(color: const Color(0xFF5D4037), width: 1.2),
         boxShadow: [

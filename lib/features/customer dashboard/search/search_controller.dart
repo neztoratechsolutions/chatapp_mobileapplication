@@ -1,127 +1,193 @@
 import 'package:flutter/material.dart' hide SearchController;
 import 'package:get/get.dart';
+import '../../../core/api_endpoints.dart';
+import '../../../core/base_url.dart';
+import '../../../core/services/game_wallet_service.dart';
+import '../../../core/services/session_service.dart';
 
 class SearchController extends GetxController {
   final searchQuery = ''.obs;
   final searchController = TextEditingController();
+  final creators = <Map<String, dynamic>>[].obs;
+  final isLoading = false.obs;
+  final errorMessage = ''.obs;
+  final walletBalance = RxnInt();
+  final walletCurrency = ''.obs;
+  final GetConnect _connect = GetConnect();
 
-  final creators = <Map<String, dynamic>>[
-    {
-      'name': 'Priya Sharma',
-      'image': 'https://picsum.photos/seed/priya/400/400',
-      'rating': 4.7,
-      'state': 'Maharashtra',
-      'language': 'Hindi',
-      'followers': '15,728',
-      'bio': "Let's vibe! I love talking about movies, music & late-night thoughts ✨",
-      'tag': 'Friendly',
-      'price': '5/min',
-      'chat': '5 coins/min',
-      'voice': '15 coins/min',
-      'video': '30 coins/min',
-      'online': true,
-      'gallery1': 'https://picsum.photos/seed/gallery1/200/200',
-      'gallery2': 'https://picsum.photos/seed/gallery2/200/200',
-      'gallery3': 'https://picsum.photos/seed/gallery3/200/200',
-    },
-    {
-      'name': 'Ananya Kapoor',
-      'image': 'https://picsum.photos/seed/ananya/400/400',
-      'rating': 4.7,
-      'state': 'Delhi',
-      'language': 'English',
-      'followers': '12,900',
-      'bio': 'Ready for a fun chat? Let’s discover your vibe together.',
-      'tag': 'Friendly',
-      'price': '7/min',
-      'chat': '7 coins/min',
-      'voice': '17 coins/min',
-      'video': '32 coins/min',
-      'online': false,
-      'gallery1': 'https://picsum.photos/seed/gallery4/200/200',
-      'gallery2': 'https://picsum.photos/seed/gallery5/200/200',
-      'gallery3': 'https://picsum.photos/seed/gallery6/200/200',
-    },
-    {
-      'name': 'Riya Verma',
-      'image': 'https://picsum.photos/seed/riya/400/400',
-      'rating': 4.4,
-      'state': 'Karnataka',
-      'language': 'Hindi',
-      'followers': '10,540',
-      'bio': 'Let’s talk about your favorite songs, travel plans, and late-night dreams.',
-      'tag': 'Chill',
-      'price': '9/min',
-      'chat': '9 coins/min',
-      'voice': '18 coins/min',
-      'video': '35 coins/min',
-      'online': false,
-      'gallery1': 'https://picsum.photos/seed/gallery7/200/200',
-      'gallery2': 'https://picsum.photos/seed/gallery8/200/200',
-      'gallery3': 'https://picsum.photos/seed/gallery9/200/200',
-    },
-    {
-      'name': 'Sneha Iyer',
-      'image': 'https://picsum.photos/seed/sneha/400/400',
-      'rating': 4.9,
-      'state': 'Tamil Nadu',
-      'language': 'English',
-      'followers': '18,900',
-      'bio': 'A cozy conversation about pop culture, memories, and late-night stories.',
-      'tag': 'Friendly',
-      'price': '11/min',
-      'chat': '11 coins/min',
-      'voice': '20 coins/min',
-      'video': '40 coins/min',
-      'online': true,
-      'gallery1': 'https://picsum.photos/seed/gallery10/200/200',
-      'gallery2': 'https://picsum.photos/seed/gallery11/200/200',
-      'gallery3': 'https://picsum.photos/seed/gallery12/200/200',
-    },
-    {
-      'name': 'Kavya Reddy',
-      'image': 'https://picsum.photos/seed/kavya/400/400',
-      'rating': 4.8,
-      'state': 'Gujarat',
-      'language': 'Hindi',
-      'followers': '14,200',
-      'bio': "Hello! Let's build a nice bond and share deep conversations together.",
-      'tag': 'Chill',
-      'price': '13/min',
-      'chat': '13 coins/min',
-      'voice': '22 coins/min',
-      'video': '45 coins/min',
-      'online': true,
-      'gallery1': 'https://picsum.photos/seed/gallery13/200/200',
-      'gallery2': 'https://picsum.photos/seed/gallery14/200/200',
-      'gallery3': 'https://picsum.photos/seed/gallery15/200/200',
-    },
-    {
-      'name': 'Aisha Khan',
-      'image': 'https://picsum.photos/seed/aisha/400/400',
-      'rating': 4.7,
-      'state': 'Rajasthan',
-      'language': 'Hindi',
-      'followers': '9,800',
-      'bio': 'I am friendly, outgoing, and ready to talk about anything! Hit me up.',
-      'tag': 'Friendly',
-      'price': '5/min',
-      'chat': '5 coins/min',
-      'voice': '15 coins/min',
-      'video': '30 coins/min',
-      'online': false,
-      'gallery1': 'https://picsum.photos/seed/gallery16/200/200',
-      'gallery2': 'https://picsum.photos/seed/gallery17/200/200',
-      'gallery3': 'https://picsum.photos/seed/gallery18/200/200',
-    },
-  ].obs;
+  @override
+  void onInit() {
+    super.onInit();
+    _connect.timeout = const Duration(seconds: 20);
+    fetchCreators();
+    fetchWalletBalance();
+  }
+
+  Future<void> fetchCreators() async {
+    isLoading.value = true;
+    errorMessage.value = '';
+    try {
+      final token = await SessionService.getToken();
+      final url = ApiEndpoints.creatorsListUrl;
+      final response = await _connect.get(
+        url,
+        headers: {
+          'Accept': 'application/json',
+          if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+        },
+      );
+      print('[SEARCH_CREATORS] Endpoint: $url');
+      print('[SEARCH_CREATORS] Status code: ${response.statusCode}');
+      print('[SEARCH_CREATORS] Response body: ${response.body}');
+
+      if ((response.statusCode != 200 && response.statusCode != 201) ||
+          response.body == null) {
+        throw Exception('Creators API returned status ${response.statusCode}');
+      }
+
+      creators.assignAll(_parseCreators(response.body));
+    } on Exception catch (error) {
+      errorMessage.value = 'Unable to load creators.';
+      print('[SEARCH_CREATORS] Error: $error');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> fetchWalletBalance() async {
+    try {
+      final wallet = await GameWalletService.fetchBalance();
+      walletBalance.value = wallet.coins;
+      walletCurrency.value = wallet.currency;
+    } on Exception catch (error) {
+      print('[SEARCH_WALLET] Error: $error');
+    }
+  }
+
+  List<Map<String, dynamic>> _parseCreators(dynamic body) {
+    dynamic payload = body;
+    while (payload is Map &&
+        !payload.containsKey('display_name') &&
+        !payload.containsKey('name') &&
+        !payload.containsKey('profile_photo')) {
+      dynamic nested;
+      for (final key in ['data', 'creators', 'users', 'results']) {
+        if (payload[key] is List || payload[key] is Map) {
+          nested = payload[key];
+          break;
+        }
+      }
+      if (nested == null) break;
+      payload = nested;
+    }
+
+    final List rows;
+    if (payload is List) {
+      rows = payload;
+    } else if (payload is Map &&
+        (payload.containsKey('display_name') ||
+            payload.containsKey('name') ||
+            payload.containsKey('profile_photo'))) {
+      rows = [payload];
+    } else {
+      throw const FormatException('Unexpected creators API response');
+    }
+    if (rows.any((row) => row is! Map)) {
+      throw const FormatException('Creator entry is not an object');
+    }
+
+    return rows.map((row) {
+      final item = Map<String, dynamic>.from(row);
+      final name =
+          (item['display_name'] ?? item['name'] ?? item['username'] ?? '')
+              .toString()
+              .trim();
+      final rawPhoto =
+          (item['profile_photo'] ??
+                  item['image'] ??
+                  item['photo'] ??
+                  item['avatar'] ??
+                  '')
+              .toString()
+              .trim();
+      final photo = _buildFullImageUrl(rawPhoto);
+      final rawState = item['state'];
+      final state = rawState is Map
+          ? (rawState['name'] ?? '').toString()
+          : (item['state_name'] ?? rawState ?? '').toString();
+      final rawReviews = item['reviews'];
+      final rating = rawReviews is Map
+          ? (rawReviews['average_rating'] ?? item['rating'] ?? '').toString()
+          : (item['rating'] ?? '').toString();
+      final pricing = item['pricing'];
+
+      String price = '';
+      String chat = '';
+      String voice = '';
+      String video = '';
+      if (pricing is Map) {
+        final chatAmount = pricing['chat_amount'];
+        final voiceAmount = pricing['voice_call_amount'];
+        final videoAmount = pricing['video_call_amount'];
+        if (chatAmount != null) {
+          chat = '₹$chatAmount/m';
+          price = chat;
+        }
+        if (voiceAmount != null) voice = '₹$voiceAmount/m';
+        if (videoAmount != null) video = '₹$videoAmount/m';
+      }
+      chat = chat.isEmpty ? (item['chat'] ?? '').toString() : chat;
+      voice = voice.isEmpty ? (item['voice'] ?? '').toString() : voice;
+      video = video.isEmpty ? (item['video'] ?? '').toString() : video;
+      price = price.isEmpty ? (item['price'] ?? chat).toString() : price;
+
+      final rawOnline = item['is_online'] ?? item['online'];
+      final status = item['status']?.toString().toLowerCase();
+      final bool? isOnline = rawOnline is bool
+          ? rawOnline
+          : status == 'active' || status == 'online'
+          ? true
+          : status == 'offline'
+          ? false
+          : null;
+      return <String, dynamic>{
+        ...item,
+        'id': (item['id'] ?? item['user_id'] ?? '').toString(),
+        'name': name.isEmpty ? 'Creator' : name,
+        'display_name': name,
+        'image': photo,
+        'profile_photo': photo,
+        'state': state,
+        'language': (item['language'] ?? '').toString(),
+        'rating': rating,
+        'price': price,
+        'chat': chat,
+        'voice': voice,
+        'video': video,
+        'bio': (item['bio'] ?? item['description'] ?? '').toString(),
+        'online': isOnline,
+      };
+    }).toList();
+  }
+
+  String _buildFullImageUrl(String path) {
+    if (path.isEmpty ||
+        path.startsWith('http://') ||
+        path.startsWith('https://')) {
+      return path;
+    }
+    final base = BaseUrl.baseUrl.endsWith('/')
+        ? BaseUrl.baseUrl
+        : '${BaseUrl.baseUrl}/';
+    return '$base${path.startsWith('/') ? path.substring(1) : path}';
+  }
 
   List<Map<String, dynamic>> get filteredCreators {
-    if (searchQuery.isEmpty) return creators;
-    final query = searchQuery.toLowerCase();
-    return creators.where((c) {
-      final name = (c['name'] ?? '').toLowerCase();
-      final state = (c['state'] ?? '').toLowerCase();
+    final query = searchQuery.value.trim().toLowerCase();
+    if (query.isEmpty) return creators.toList();
+    return creators.where((creator) {
+      final name = (creator['name'] ?? '').toString().toLowerCase();
+      final state = (creator['state'] ?? '').toString().toLowerCase();
       return name.contains(query) || state.contains(query);
     }).toList();
   }

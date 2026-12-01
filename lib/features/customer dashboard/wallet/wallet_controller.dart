@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../../../core/api_endpoints.dart';
+import '../../../core/services/game_wallet_service.dart';
 import '../../../core/services/session_service.dart';
 
 class QuickPack {
@@ -48,6 +49,9 @@ class QuickPack {
 
 class WalletController extends GetxController {
   final balance = RxnInt();
+  final currency = ''.obs;
+  final isLoadingBalance = false.obs;
+  final balanceError = ''.obs;
 
   final coinPacks = <QuickPack>[].obs;
   final isLoadingPacks = false.obs;
@@ -60,7 +64,25 @@ class WalletController extends GetxController {
   void onInit() {
     super.onInit();
     _connect.timeout = const Duration(seconds: 20);
+    fetchWalletBalance();
     fetchQuickPacks();
+  }
+
+  Future<void> fetchWalletBalance() async {
+    if (isLoadingBalance.value) return;
+    isLoadingBalance.value = true;
+    balanceError.value = '';
+
+    try {
+      final wallet = await GameWalletService.fetchBalance();
+      balance.value = wallet.coins;
+      currency.value = wallet.currency;
+    } on Exception catch (error) {
+      balanceError.value = 'Unable to load wallet balance. Please try again.';
+      print('[GAME_WALLET] Error: $error');
+    } finally {
+      isLoadingBalance.value = false;
+    }
   }
 
   Future<void> fetchQuickPacks() async {

@@ -9,10 +9,6 @@ class ChatDetailView extends GetView<ChatDetailController> {
   Widget build(BuildContext context) {
     final accentColor = const Color(0xFFFF58D6);
     final primaryColor = const Color(0xFF8D32F0);
-    final textPrice = (controller.creator['chat'] ?? '5 coins/min').replaceAll(
-      'min',
-      'msg',
-    );
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F0B21),
@@ -64,65 +60,7 @@ class ChatDetailView extends GetView<ChatDetailController> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: Colors.green,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Text(
-                              'Online',
-                              style: TextStyle(
-                                color: Colors.green,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () {},
-                    icon: Icon(
-                      Icons.card_giftcard,
-                      color: accentColor,
-                      size: 24,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Get.toNamed(
-                      '/call',
-                      arguments: {
-                        'creator': Map<String, String>.from(controller.creator),
-                        'callType': 'voice',
-                      },
-                    ),
-                    icon: const Icon(
-                      Icons.phone_outlined,
-                      color: Colors.white70,
-                      size: 24,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Get.toNamed(
-                      '/call',
-                      arguments: {
-                        'creator': Map<String, String>.from(controller.creator),
-                        'callType': 'video',
-                      },
-                    ),
-                    icon: const Icon(
-                      Icons.videocam_outlined,
-                      color: Colors.white70,
-                      size: 24,
                     ),
                   ),
                 ],
@@ -210,23 +148,6 @@ class ChatDetailView extends GetView<ChatDetailController> {
                 children: [
                   Row(
                     children: [
-                      IconButton(
-                        onPressed: () {},
-                        icon: const Icon(
-                          Icons.sentiment_satisfied_alt_outlined,
-                          color: Colors.white70,
-                          size: 28,
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () {},
-                        icon: const Icon(
-                          Icons.add_photo_alternate_outlined,
-                          color: Colors.white70,
-                          size: 28,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
                       Expanded(
                         child: Container(
                           height: 46,
@@ -242,7 +163,7 @@ class ChatDetailView extends GetView<ChatDetailController> {
                               fontSize: 15,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'Message · $textPrice',
+                              hintText: 'Message',
                               hintStyle: const TextStyle(
                                 color: Colors.white30,
                                 fontSize: 14,
@@ -293,26 +214,6 @@ class ChatDetailView extends GetView<ChatDetailController> {
                       const SizedBox(width: 4),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.toll_outlined,
-                        color: Colors.white38,
-                        size: 14,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '$textPrice · 10 coins/image',
-                        style: const TextStyle(
-                          color: Colors.white38,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
                 ],
               ),
             ),

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:get/get.dart';
-import "package:flutter/material.dart";
 
 class CallController extends GetxController {
   final creator = <String, String>{}.obs;
@@ -10,10 +9,6 @@ class CallController extends GetxController {
   final isConnected = false.obs;
   final callStatus = ''.obs;
   final duration = 0.obs;
-  final isMuted = false.obs;
-  final isSpeakerOn = false.obs;
-  final balance = 500.obs;
-
   Timer? _callTimer;
 
   String get formattedDuration {
@@ -22,18 +17,12 @@ class CallController extends GetxController {
     return '$minutes:$seconds';
   }
 
-  int get ratePerMin {
-    final rateStr = callType.value == 'video'
-        ? (creator['video'] ?? '30')
-        : (creator['voice'] ?? '15');
-    // Extract numbers from strings like "15 coins/min"
-    final cleanStr = rateStr.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(cleanStr) ?? (callType.value == 'video' ? 30 : 15);
-  }
-
   String get callStatusLabel {
     final status = callStatus.value.trim();
-    if (status.isEmpty) return '';
+    if (status.isEmpty && callType.value == 'video') {
+      return 'Video service unavailable';
+    }
+    if (status.isEmpty) return 'Status unavailable';
     return '${status[0].toUpperCase()}${status.substring(1)}';
   }
 
@@ -69,58 +58,11 @@ class CallController extends GetxController {
   void _startCallTimer() {
     _callTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       duration.value++;
-
-      // Deduct coins every 60 seconds (1 minute)
-      if (duration.value > 0 && duration.value % 60 == 0) {
-        final currentRate = ratePerMin;
-        if (balance.value >= currentRate) {
-          balance.value -= currentRate;
-        } else {
-          // Out of balance, auto hang up
-          hangUp();
-          Get.snackbar(
-            'Call Ended',
-            'Insufficient coin balance to continue the call.',
-            snackPosition: SnackPosition.BOTTOM,
-            backgroundColor: const Color(0xFFFF58D6).withOpacity(0.9),
-            colorText: const Color(0xFFFFFFFF),
-          );
-        }
-      }
     });
   }
 
-  void toggleMute() {
-    isMuted.value = !isMuted.value;
-  }
-
-  void toggleSpeaker() {
-    isSpeakerOn.value = !isSpeakerOn.value;
-  }
-
-  void hangUp() {
+  void closeCallScreen() {
     _callTimer?.cancel();
     Get.back();
-  }
-
-  void sendGift() {
-    if (balance.value >= 50) {
-      balance.value -= 50;
-      Get.snackbar(
-        'Gift Sent 🎁',
-        'You sent a sweet gift to ${creator['name'] ?? 'Creator'} (50 coins)',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: const Color(0xFF8D32F0).withOpacity(0.9),
-        colorText: const Color(0xFFFFFFFF),
-      );
-    } else {
-      Get.snackbar(
-        'Insufficient Coins',
-        'You need at least 50 coins to send a gift.',
-        snackPosition: SnackPosition.TOP,
-        backgroundColor: const Color(0xFFFF58D6).withOpacity(0.9),
-        colorText: const Color(0xFFFFFFFF),
-      );
-    }
   }
 }

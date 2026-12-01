@@ -25,6 +25,14 @@ class ApiEndpoints {
   static const String customerSettings = 'Customer-settings/';
   static const String customerNotifications = 'notifications/customer/';
   static const String rewards = 'rewards/';
+  static const String colorConnectStart = 'games/color-connect/start';
+  static const String colorConnectMatch = 'games/color-connect/match';
+  static const String colorConnectComplete = 'games/color-connect/complete';
+  static const String scratchStart = 'games/scratch/start';
+  static const String scratchReveal = 'games/scratch/reveal';
+  static const String gameDailyLimit = 'games/daily-limit/';
+  static const String gameHistory = 'games/history/';
+  static const String gameWallet = 'games/wallet/';
 
   static String get statesUrl => '${BaseUrl.baseUrl}$states';
   static String get creatorsUrl => '${BaseUrl.baseUrl}$creators';
@@ -66,6 +74,20 @@ class ApiEndpoints {
   static String customerNotificationsUrl(dynamic customerId) =>
       '${BaseUrl.baseUrl}$customerNotifications$customerId';
   static String rewardsUrl(dynamic userId) => '${BaseUrl.baseUrl}$rewards$userId';
+  static String get colorConnectStartUrl =>
+      '${BaseUrl.baseUrl}$colorConnectStart';
+  static String get colorConnectMatchUrl =>
+      '${BaseUrl.baseUrl}$colorConnectMatch';
+  static String get colorConnectCompleteUrl =>
+      '${BaseUrl.baseUrl}$colorConnectComplete';
+  static String get scratchStartUrl => '${BaseUrl.baseUrl}$scratchStart';
+  static String get scratchRevealUrl => '${BaseUrl.baseUrl}$scratchReveal';
+  static String gameDailyLimitUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}$gameDailyLimit$userId';
+  static String gameHistoryUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}$gameHistory$userId';
+  static String gameWalletUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}$gameWallet$userId';
   static String customerFavoritesUrl(dynamic customerId) => '${BaseUrl.baseUrl}$favorites$customerId';
   static String userPricingUrl(dynamic userId) => '${BaseUrl.baseUrl}pricing-details/user/$userId';
   static String pricingIdUrl(dynamic pricingId) => '${BaseUrl.baseUrl}pricing-details/$pricingId';

@@ -35,11 +35,11 @@ class SearchView extends GetView<SearchController> {
                   const Spacer(),
                   if (screenWidth >= 440)
                     IconButton(
-                      onPressed: () {},
+                      onPressed: () => Get.toNamed('/rewards'),
                       icon: const Icon(Icons.card_giftcard, color: Colors.white70, size: 22),
                     ),
                   IconButton(
-                    onPressed: () {},
+                    onPressed: () => Get.toNamed('/notifications'),
                     icon: const Icon(Icons.notifications_none, color: Colors.white70, size: 22),
                   ),
                   const SizedBox(width: 4),
@@ -50,15 +50,17 @@ class SearchView extends GetView<SearchController> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
-                      children: const [
-                        Icon(Icons.monetization_on, size: 14, color: Color(0xFFD48F00)),
-                        SizedBox(width: 4),
-                        Text(
-                          '300',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                            color: Colors.black,
+                      children: [
+                        const Icon(Icons.monetization_on, size: 14, color: Color(0xFFD48F00)),
+                        const SizedBox(width: 4),
+                        Obx(
+                          () => Text(
+                            controller.walletBalance.value?.toString() ?? '—',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              color: Colors.black,
+                            ),
                           ),
                         ),
                       ],
@@ -121,6 +123,30 @@ class SearchView extends GetView<SearchController> {
             // Creators List
             Expanded(
               child: Obx(() {
+                if (controller.isLoading.value && controller.creators.isEmpty) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: Color(0xFFFF58D6)),
+                  );
+                }
+                if (controller.errorMessage.value.isNotEmpty &&
+                    controller.creators.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          controller.errorMessage.value,
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: controller.fetchCreators,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
                 final list = controller.filteredCreators;
                 if (list.isEmpty) {
                   return const Center(
@@ -142,7 +168,14 @@ class SearchView extends GetView<SearchController> {
                     return GestureDetector(
                       onTap: () {
                         // Convert dynamic values to string for CreatorDetailsView
-                        final creatorMap = item.map((key, val) => MapEntry(key, val.toString()));
+                        final creatorMap = item.map(
+                          (key, val) => MapEntry(
+                            key,
+                            key == 'rating' && (val ?? '').toString().isEmpty
+                                ? ''
+                                : val?.toString() ?? '',
+                          ),
+                        );
                         Get.to(() => CreatorDetailsView(creator: creatorMap));
                       },
                       child: Container(
@@ -160,7 +193,12 @@ class SearchView extends GetView<SearchController> {
                                 CircleAvatar(
                                   radius: 26,
                                   backgroundColor: Colors.grey.shade900,
-                                  backgroundImage: NetworkImage(item['image']),
+                                  backgroundImage: item['image'].toString().isNotEmpty
+                                      ? NetworkImage(item['image'].toString())
+                                      : null,
+                                  child: item['image'].toString().isEmpty
+                                      ? const Icon(Icons.person, color: Colors.white54)
+                                      : null,
                                 ),
                                 Positioned(
                                   right: 0,
@@ -194,13 +232,18 @@ class SearchView extends GetView<SearchController> {
                                   const SizedBox(height: 4),
                                   Row(
                                     children: [
-                                      const Icon(Icons.star, color: Colors.yellow, size: 14),
-                                      const SizedBox(width: 4),
+                                      if (item['rating'].toString().isNotEmpty) ...[
+                                        const Icon(Icons.star, color: Colors.yellow, size: 14),
+                                        const SizedBox(width: 4),
+                                      ],
                                       Text(
-                                        '${item['rating']}',
+                                        item['rating'].toString().isEmpty
+                                            ? '—'
+                                            : '${item['rating']}',
                                         style: const TextStyle(color: Colors.white70, fontSize: 13),
                                       ),
-                                      const Text(' • ', style: TextStyle(color: Colors.white30)),
+                                      if (item['state'].toString().isNotEmpty)
+                                        const Text(' • ', style: TextStyle(color: Colors.white30)),
                                       Text(
                                         item['state'],
                                         style: const TextStyle(color: Colors.white70, fontSize: 13),
@@ -210,14 +253,15 @@ class SearchView extends GetView<SearchController> {
                                 ],
                               ),
                             ),
-                            Text(
-                              item['price'],
-                              style: TextStyle(
-                                color: accentColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                            if (item['price'].toString().isNotEmpty)
+                              Text(
+                                item['price'],
+                                style: TextStyle(
+                                  color: accentColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
                               ),
-                            ),
                           ],
                         ),
                       ),

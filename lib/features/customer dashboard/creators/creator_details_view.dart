@@ -1286,7 +1286,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                 ),
                 const SizedBox(height: 24),
 
-                // Services & Pricing Cards (Chat, Voice, Video)
+                // Services and prices are provided by the creator pricing API.
                 const Text(
                   'Services & Rates',
                   style: TextStyle(
@@ -1313,7 +1313,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
                     ),
                     const SizedBox(width: 10),
                     _buildServiceCard(
-                      Icons.videocam_rounded,
+                      Icons.videocam_outlined,
                       'Video',
                       _formatRate(videoCallAmount),
                       onTap: () => Get.toNamed(
