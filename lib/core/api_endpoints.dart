@@ -49,20 +49,33 @@ class ApiEndpoints {
   static String get userStatusUrl => '${BaseUrl.baseUrl}$userStatus';
   static String userProfileUrl(dynamic id) => '${BaseUrl.baseUrl}$users$id';
   static String get creatorKycBankUrl => '${BaseUrl.baseUrl}$creatorKycBank';
-  static String creatorKycUrl(dynamic userId) => '${BaseUrl.baseUrl}creator-kyc/$userId';
-  static String creatorVerificationUrl(dynamic creatorId) => '${BaseUrl.baseUrl}creator-verification/$creatorId';
-  static String get creatorVerificationSelfieUrl => '${BaseUrl.baseUrl}$creatorVerificationSelfie';
-  static String get creatorVerificationVoiceUrl => '${BaseUrl.baseUrl}$creatorVerificationVoice';
+  static String creatorKycUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}creator-kyc/$userId';
+  static String creatorVerificationUrl(dynamic creatorId) =>
+      '${BaseUrl.baseUrl}creator-verification/$creatorId';
+  static String get creatorVerificationSelfieUrl =>
+      '${BaseUrl.baseUrl}$creatorVerificationSelfie';
+  static String get creatorVerificationVoiceUrl =>
+      '${BaseUrl.baseUrl}$creatorVerificationVoice';
   static String get galleryUrl => '${BaseUrl.baseUrl}$gallery';
-  static String userGalleryUrl(dynamic userId) => '${BaseUrl.baseUrl}gallery/user/$userId';
-  static String deleteGalleryUrl(dynamic userId, dynamic galleryId) => '${BaseUrl.baseUrl}gallery/user/$userId/$galleryId';
+  static String userGalleryUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}gallery/user/$userId';
+  static String deleteGalleryUrl(dynamic userId, dynamic galleryId) =>
+      '${BaseUrl.baseUrl}gallery/user/$userId/$galleryId';
   static String get pricingDetailsUrl => '${BaseUrl.baseUrl}$pricingDetails';
   static String get followDetailsUrl => '${BaseUrl.baseUrl}$followDetails';
-  static String followDetailUrl(dynamic followId) => '${BaseUrl.baseUrl}follow-details/$followId';
-  static String chatWithUrl({required dynamic otherUserId, required dynamic userId}) =>
-      '${BaseUrl.baseUrl}chats/with/$otherUserId?user_id=$userId';
-  static String chatMessagesUrl({required dynamic chatId, required dynamic userId}) =>
-      '${BaseUrl.baseUrl}chats/$chatId/messages?user_id=$userId';
+  static String followDetailUrl(dynamic followId) =>
+      '${BaseUrl.baseUrl}follow-details/$followId';
+  static String chatWithUrl({
+    required dynamic otherUserId,
+    required dynamic userId,
+  }) => '${BaseUrl.baseUrl}chats/with/$otherUserId?user_id=$userId';
+  static String chatMessagesUrl({
+    required dynamic chatId,
+    required dynamic userId,
+  }) => '${BaseUrl.baseUrl}chats/$chatId/messages?user_id=$userId';
+  static String sendChatImageUrl(dynamic chatId) =>
+      '${BaseUrl.baseUrl}$chatId/send-image';
   static String chatMessageUrl({
     required dynamic chatId,
     required dynamic messageId,
@@ -73,18 +86,24 @@ class ApiEndpoints {
   static String get videoCallInitiateUrl =>
       '${BaseUrl.baseUrl}video-calls/initiate';
   static String get voiceCallsUrl => '${BaseUrl.baseUrl}voice-calls/';
-  static String followStatusUrl({required dynamic followerId, required dynamic followingId}) =>
+  static String followStatusUrl({
+    required dynamic followerId,
+    required dynamic followingId,
+  }) =>
       '${BaseUrl.baseUrl}follow-details/status?follower_id=$followerId&following_id=$followingId';
-  static String userFollowDetailsUrl(dynamic userId) => '${BaseUrl.baseUrl}follow-details/user/$userId';
+  static String userFollowDetailsUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}follow-details/user/$userId';
   static String get favoritesUrl => '${BaseUrl.baseUrl}$favorites';
   static String get quickPacksUrl => '${BaseUrl.baseUrl}$quickPacks';
   static String get appSettingsUrl => '${BaseUrl.baseUrl}$appSettings';
-  static String get customerSettingsUrl => '${BaseUrl.baseUrl}$customerSettings';
+  static String get customerSettingsUrl =>
+      '${BaseUrl.baseUrl}$customerSettings';
   static String customerSettingUrl(dynamic customerId) =>
       '${BaseUrl.baseUrl}$customerSettings$customerId';
   static String customerNotificationsUrl(dynamic customerId) =>
       '${BaseUrl.baseUrl}$customerNotifications$customerId';
-  static String rewardsUrl(dynamic userId) => '${BaseUrl.baseUrl}$rewards$userId';
+  static String rewardsUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}$rewards$userId';
   static String get colorConnectStartUrl =>
       '${BaseUrl.baseUrl}$colorConnectStart';
   static String get colorConnectMatchUrl =>
@@ -99,17 +118,30 @@ class ApiEndpoints {
       '${BaseUrl.baseUrl}$gameHistory$userId';
   static String gameWalletUrl(dynamic userId) =>
       '${BaseUrl.baseUrl}$gameWallet$userId';
-  static String customerFavoritesUrl(dynamic customerId) => '${BaseUrl.baseUrl}$favorites$customerId';
-  static String userPricingUrl(dynamic userId) => '${BaseUrl.baseUrl}pricing-details/user/$userId';
-  static String pricingIdUrl(dynamic pricingId) => '${BaseUrl.baseUrl}pricing-details/$pricingId';
-  static String onlineUsersUrl({String role = 'creator', int? stateId, bool isOnline = true}) {
-    String url = '${BaseUrl.baseUrl}$onlineUsers?role=$role&is_online=$isOnline';
+  static String customerFavoritesUrl(dynamic customerId) =>
+      '${BaseUrl.baseUrl}$favorites$customerId';
+  static String userPricingUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}pricing-details/user/$userId';
+  static String pricingIdUrl(dynamic pricingId) =>
+      '${BaseUrl.baseUrl}pricing-details/$pricingId';
+  static String onlineUsersUrl({
+    String role = 'creator',
+    int? stateId,
+    bool isOnline = true,
+  }) {
+    String url =
+        '${BaseUrl.baseUrl}$onlineUsers?role=$role&is_online=$isOnline';
     if (stateId != null && stateId > 0) {
       url += '&state_id=$stateId';
     }
     return url;
   }
-  static String usersFilterUrl({String role = 'creator', int? stateId, bool? isOnline = true}) {
+
+  static String usersFilterUrl({
+    String role = 'creator',
+    int? stateId,
+    bool? isOnline = true,
+  }) {
     String url = '${BaseUrl.baseUrl}$usersFilter?role=$role';
     if (isOnline != null) {
       url += '&is_online=$isOnline';

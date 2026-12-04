@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/api_endpoints.dart';
+import '../../../core/base_url.dart';
 import '../../../core/services/session_service.dart';
 
 class ChatDetailController extends GetxController {
   final GetConnect _connect = GetConnect();
+  final ImagePicker _imagePicker = ImagePicker();
   final creator = <String, String>{}.obs;
   final messageController = TextEditingController();
   final scrollController = ScrollController();
   final messages = <Map<String, dynamic>>[].obs;
   final isSending = false.obs;
+  final isSendingImage = false.obs;
   final deletingMessageId = ''.obs;
   final selectedMessageId = ''.obs;
   final isLoadingMessages = false.obs;
@@ -161,12 +165,36 @@ class ChatDetailController extends GetxController {
         raw['content'] ??
         raw['message_text'] ??
         raw['body'];
+    final imageAttachment =
+        raw['message_type']?.toString().toLowerCase() == 'image'
+        ? raw['attachment']
+        : null;
 
     return {
       'message_id': (raw['message_id'] ?? raw['id'] ?? '').toString(),
       'sender': isCurrentUser ? 'user' : 'creator',
       'text': text?.toString() ?? '',
+      'image_url': _normalizeImageUrl(
+        raw['image_url'] ??
+            raw['image'] ??
+            raw['photo_url'] ??
+            raw['file_url'] ??
+            raw['media_url'] ??
+            imageAttachment,
+      ),
     };
+  }
+
+  String _normalizeImageUrl(dynamic value) {
+    if (value is Map) {
+      value = value['url'] ?? value['image_url'] ?? value['path'];
+    }
+    final path = value?.toString().trim() ?? '';
+    if (path.isEmpty) return '';
+    final uri = Uri.tryParse(path);
+    if (uri != null && uri.hasScheme) return path;
+    final base = BaseUrl.baseUrl.replaceFirst(RegExp(r'/+$'), '');
+    return '$base/${path.replaceFirst(RegExp(r'^/+'), '')}';
   }
 
   String? _extractMessageId(dynamic body) {
@@ -254,6 +282,160 @@ class ChatDetailController extends GetxController {
       _showSendError('Could not send message: $e');
     } finally {
       isSending.value = false;
+    }
+  }
+
+  void showImageSourcePicker() {
+    Get.bottomSheet(
+      Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFF1F1834),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.photo_library_outlined,
+                  color: Colors.white,
+                ),
+                title: const Text(
+                  'Choose from gallery',
+                  style: TextStyle(color: Colors.white),
+                ),
+                onTap: () {
+                  Get.back();
+                  pickAndSendImage(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.camera_alt_outlined,
+                  color: Colors.white,
+                ),
+                title: const Text(
+                  'Take a photo',
+                  style: TextStyle(color: Colors.white),
+                ),
+                onTap: () {
+                  Get.back();
+                  pickAndSendImage(ImageSource.camera);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+      backgroundColor: Colors.transparent,
+    );
+  }
+
+  Future<void> pickAndSendImage(ImageSource source) async {
+    if (isSendingImage.value) return;
+    try {
+      final image = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 85,
+      );
+      if (image != null) await sendImage(image);
+    } catch (e) {
+      print('[SEND CHAT IMAGE API] Image picker error: $e');
+      _showSendError('Could not select image: $e');
+    }
+  }
+
+  Future<void> sendImage(XFile image) async {
+    if (isSendingImage.value) return;
+
+    final chatId = int.tryParse(creator['chat_id'] ?? '') ?? 0;
+    if (chatId <= 0) {
+      _showSendError(
+        'Chat ID is not available. Reopen the chat and try again.',
+      );
+      return;
+    }
+
+    isSendingImage.value = true;
+    try {
+      var senderId = await SessionService.getUserId();
+      if (senderId <= 0) senderId = SessionService.cachedUserId;
+      if (senderId <= 0) {
+        _showSendError('Please log in to send images.');
+        return;
+      }
+
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty) {
+        _showSendError('The selected image is empty.');
+        return;
+      }
+      final filename = image.name.isNotEmpty ? image.name : 'chat_image.jpg';
+      final contentType = image.mimeType ?? _imageContentType(filename);
+      final url = ApiEndpoints.sendChatImageUrl(chatId);
+      final token = await SessionService.getToken();
+      final headers = {
+        'Accept': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+      final formData = FormData({
+        'sender_id': senderId.toString(),
+        'image': MultipartFile(
+          bytes,
+          filename: filename,
+          contentType: contentType,
+        ),
+      });
+
+      print('[SEND CHAT IMAGE API] Request Method: POST');
+      print('[SEND CHAT IMAGE API] Endpoint: $url');
+      print('[SEND CHAT IMAGE API] Form Field: sender_id=$senderId');
+      print(
+        '[SEND CHAT IMAGE API] Upload: $filename (${bytes.length} bytes, $contentType)',
+      );
+      final response = await _connect.post(url, formData, headers: headers);
+      print('[SEND CHAT IMAGE API] Response Code: ${response.statusCode}');
+      print('[SEND CHAT IMAGE API] Response Body: ${response.body}');
+
+      if (!response.isOk) {
+        _showSendError(
+          'Could not send image (${response.statusCode ?? 'no response'}).',
+        );
+        return;
+      }
+
+      messages.add({
+        'message_id': _extractMessageId(response.body) ?? '',
+        'sender': 'user',
+        'text': '',
+        'image_url': '',
+        'image_bytes': bytes,
+      });
+      _scrollToBottom();
+      await fetchMessages();
+    } catch (e) {
+      print('[SEND CHAT IMAGE API] Error: $e');
+      _showSendError('Could not send image: $e');
+    } finally {
+      isSendingImage.value = false;
+    }
+  }
+
+  String _imageContentType(String filename) {
+    final extension = filename.split('.').last.toLowerCase();
+    switch (extension) {
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      case 'gif':
+        return 'image/gif';
+      case 'heic':
+        return 'image/heic';
+      default:
+        return 'image/jpeg';
     }
   }
 

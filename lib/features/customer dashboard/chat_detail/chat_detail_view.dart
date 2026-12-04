@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'chat_detail_controller.dart';
@@ -151,6 +152,9 @@ class ChatDetailView extends GetView<ChatDetailController> {
                     final canDelete = isUser && messageId.isNotEmpty;
                     final isSelected =
                         controller.selectedMessageId.value == messageId;
+                    final imageUrl = msg['image_url']?.toString() ?? '';
+                    final imageBytes = msg['image_bytes'];
+                    final text = msg['text']?.toString() ?? '';
 
                     return Align(
                       alignment: isUser
@@ -195,13 +199,60 @@ class ChatDetailView extends GetView<ChatDetailController> {
                                 ? null
                                 : Border.all(color: Colors.white12),
                           ),
-                          child: Text(
-                            msg['text'] ?? '',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              height: 1.4,
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (imageBytes is Uint8List)
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.memory(
+                                    imageBytes,
+                                    width:
+                                        MediaQuery.of(context).size.width *
+                                        0.55,
+                                    height: 190,
+                                    fit: BoxFit.cover,
+                                  ),
+                                )
+                              else if (imageUrl.isNotEmpty)
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.network(
+                                    imageUrl,
+                                    width:
+                                        MediaQuery.of(context).size.width *
+                                        0.55,
+                                    height: 190,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return const SizedBox(
+                                        width: 190,
+                                        height: 120,
+                                        child: Center(
+                                          child: Icon(
+                                            Icons.broken_image_outlined,
+                                            color: Colors.white54,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              if (text.isNotEmpty) ...[
+                                if (imageBytes is Uint8List ||
+                                    imageUrl.isNotEmpty)
+                                  const SizedBox(height: 8),
+                                Text(
+                                  text,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                       ),
@@ -230,6 +281,27 @@ class ChatDetailView extends GetView<ChatDetailController> {
                 children: [
                   Row(
                     children: [
+                      Obx(
+                        () => IconButton(
+                          tooltip: 'Send image',
+                          onPressed: controller.isSendingImage.value
+                              ? null
+                              : controller.showImageSourcePicker,
+                          icon: controller.isSendingImage.value
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white70,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.add_photo_alternate_outlined,
+                                  color: Colors.white70,
+                                ),
+                        ),
+                      ),
                       Expanded(
                         child: Container(
                           height: 46,
