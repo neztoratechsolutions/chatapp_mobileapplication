@@ -18,6 +18,8 @@ import 'features/customer dashboard/chat_detail/chat_detail_binding.dart';
 import 'features/customer dashboard/chat_detail/chat_detail_view.dart';
 import 'features/customer dashboard/call/call_binding.dart';
 import 'features/customer dashboard/call/call_view.dart';
+import 'features/customer dashboard/call_history/call_history_binding.dart';
+import 'features/customer dashboard/call_history/call_history_view.dart';
 import 'features/customer dashboard/search/search_binding.dart';
 import 'features/customer dashboard/search/search_view.dart';
 import 'features/customer dashboard/wallet/wallet_binding.dart';
@@ -141,6 +143,11 @@ class MyApp extends StatelessWidget {
             name: '/call',
             page: () => const CallView(),
             binding: CallBinding(),
+          ),
+          GetPage(
+            name: '/call-history',
+            page: () => const CallHistoryView(),
+            binding: CallHistoryBinding(),
           ),
           GetPage(
             name: '/search',

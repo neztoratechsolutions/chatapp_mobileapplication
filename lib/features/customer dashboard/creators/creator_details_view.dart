@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/api_endpoints.dart';
@@ -269,11 +271,26 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         '${initiateResponse.statusCode}',
       );
       print(
-        '[VOICE CALL INITIATE API] Response Body: ${initiateResponse.body}',
+        '[VOICE CALL INITIATE API] Response Body: '
+        '${jsonEncode(initiateResponse.body)}',
       );
 
       if (!initiateResponse.isOk) {
         final responseBody = initiateResponse.body;
+        final detail = responseBody is Map
+            ? (responseBody['detail'] ?? '').toString().toLowerCase()
+            : '';
+        if (detail.contains('active call already exists')) {
+          final activeCall = await _fetchActiveVoiceCall(
+            headers: headers,
+            customerId: callerId,
+            creatorId: receiverId,
+          );
+          if (activeCall != null) {
+            _openVoiceCall(activeCall);
+            return;
+          }
+        }
         final message = responseBody is Map
             ? (responseBody['message'] ??
                       responseBody['detail'] ??
@@ -294,46 +311,75 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         return;
       }
 
-      final createUrl = ApiEndpoints.voiceCallsUrl;
+      final createUrl = ApiEndpoints.voiceCallCreateUrl;
       print('[VOICE CALL CREATE API] Request Method: POST');
       print('[VOICE CALL CREATE API] Endpoint: $createUrl');
       print('[VOICE CALL CREATE API] Request Body: $body');
       final response = await _connect.post(createUrl, body, headers: headers);
       print('[VOICE CALL CREATE API] Response Code: ${response.statusCode}');
-      print('[VOICE CALL CREATE API] Response Body: ${response.body}');
+      print(
+        '[VOICE CALL CREATE API] Response Body: ${jsonEncode(response.body)}',
+      );
 
-      if (response.isOk) {
-        if (mounted) {
-          final callDetails = response.body is Map
-              ? Map<String, dynamic>.from(response.body)
-              : <String, dynamic>{};
-          Get.toNamed(
-            '/call',
-            arguments: {
-              'creator': currentCreatorMap,
-              'callType': 'voice',
-              'callDetails': callDetails,
-            },
-          );
-        }
-      } else {
+      if (!response.isOk) {
         final responseBody = response.body;
+        final detail = responseBody is Map
+            ? (responseBody['detail'] ?? '').toString().toLowerCase()
+            : '';
+        if (detail.contains('active call already exists')) {
+          final activeCall = await _fetchActiveVoiceCall(
+            headers: headers,
+            customerId: callerId,
+            creatorId: receiverId,
+          );
+          if (activeCall != null) {
+            _openVoiceCall(activeCall);
+            return;
+          }
+        }
         final message = responseBody is Map
             ? (responseBody['message'] ??
                       responseBody['detail'] ??
                       responseBody['error'] ??
-                      'Could not start call.')
+                      'Could not create call.')
                   .toString()
             : (responseBody?.toString().trim().isNotEmpty == true
                   ? responseBody.toString()
-                  : 'Could not start call.');
+                  : 'Could not create call.');
         Get.snackbar(
-          'Call failed (${response.statusCode ?? 'no response'})',
+          'Call creation failed (${response.statusCode ?? 'no response'})',
           message,
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: const Color(0xFF1F1834),
           colorText: Colors.white,
         );
+        return;
+      }
+
+      if (mounted) {
+        var callDetails = response.body is Map
+            ? Map<String, dynamic>.from(response.body)
+            : <String, dynamic>{};
+        final callId = callDetails['call_id']?.toString() ?? '';
+        if (callId.isNotEmpty) {
+          final listUrl = ApiEndpoints.voiceCallsUrl;
+          print('[VOICE CALL LIST API] Request Method: GET');
+          print('[VOICE CALL LIST API] Endpoint: $listUrl');
+          final listResponse = await _connect.get(listUrl, headers: headers);
+          print(
+            '[VOICE CALL LIST API] Response Code: ${listResponse.statusCode}',
+          );
+          print(
+            '[VOICE CALL LIST API] Response Body: '
+            '${jsonEncode(listResponse.body)}',
+          );
+          if (listResponse.isOk) {
+            final latestCall = _findVoiceCall(listResponse.body, callId);
+            if (latestCall != null) callDetails = latestCall;
+          }
+        }
+        if (!mounted) return;
+        _openVoiceCall(callDetails);
       }
     } catch (e) {
       print('[VOICE CALL API] Error: $e');
@@ -349,6 +395,100 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         setState(() => isVoiceCallLoading = false);
       }
     }
+  }
+
+  Map<String, dynamic>? _findVoiceCall(dynamic body, String callId) {
+    if (body is List) {
+      for (final item in body) {
+        if (item is Map && item['call_id']?.toString() == callId) {
+          return Map<String, dynamic>.from(item);
+        }
+      }
+      return null;
+    }
+    if (body is! Map) return null;
+    if (body['call_id']?.toString() == callId) {
+      return Map<String, dynamic>.from(body);
+    }
+    for (final key in ['calls', 'data', 'results', 'items']) {
+      final match = _findVoiceCall(body[key], callId);
+      if (match != null) return match;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> _fetchActiveVoiceCall({
+    required Map<String, String> headers,
+    required int customerId,
+    required int creatorId,
+  }) async {
+    final url = ApiEndpoints.voiceCallsUrl;
+    print('[ACTIVE VOICE CALL API] Request Method: GET');
+    print('[ACTIVE VOICE CALL API] Endpoint: $url');
+    final response = await _connect.get(url, headers: headers);
+    print('[ACTIVE VOICE CALL API] Response Code: ${response.statusCode}');
+    print(
+      '[ACTIVE VOICE CALL API] Response Body: '
+      '${jsonEncode(response.body)}',
+    );
+    if (!response.isOk) return null;
+
+    final calls = _extractVoiceCalls(response.body);
+    if (calls == null) return null;
+    const activeStatuses = {
+      'ringing',
+      'accepted',
+      'connected',
+      'answered',
+      'in_progress',
+      'ongoing',
+      'active',
+    };
+    for (final item in calls) {
+      if (item is! Map) continue;
+      final call = Map<String, dynamic>.from(item);
+      final callCustomerId = int.tryParse(
+        (call['customer_id'] ?? call['caller_id'] ?? '').toString(),
+      );
+      final callCreatorId = int.tryParse(
+        (call['creator_id'] ?? call['receiver_id'] ?? '').toString(),
+      );
+      final status = call['status']?.toString().toLowerCase() ?? '';
+      final callId = call['call_id']?.toString() ?? '';
+      if (callCustomerId == customerId &&
+          callCreatorId == creatorId &&
+          activeStatuses.contains(status) &&
+          callId.isNotEmpty) {
+        return call;
+      }
+    }
+    return null;
+  }
+
+  List? _extractVoiceCalls(dynamic body) {
+    if (body is List) return body;
+    if (body is! Map) return null;
+    if (body.containsKey('call_id')) return [body];
+
+    for (final key in ['calls', 'data', 'results', 'items']) {
+      final value = body[key];
+      if (value is List) return value;
+      final calls = _extractVoiceCalls(value);
+      if (calls != null) return calls;
+    }
+    return null;
+  }
+
+  void _openVoiceCall(Map<String, dynamic> callDetails) {
+    if (!mounted) return;
+    Get.toNamed(
+      '/call',
+      arguments: {
+        'creator': currentCreatorMap,
+        'callType': 'voice',
+        'callDetails': callDetails,
+      },
+    );
   }
 
   Future<void> _startVideoCall() async {

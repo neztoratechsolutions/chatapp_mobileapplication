@@ -15,13 +15,27 @@ class ChatView extends GetView<ChatController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Messages',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 34,
-                  fontWeight: FontWeight.bold,
-                ),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Messages',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 34,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Call history',
+                    onPressed: () => Get.toNamed('/call-history'),
+                    icon: const Icon(
+                      Icons.call_rounded,
+                      color: Color(0xFFFF58D6),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 6),
               Obx(

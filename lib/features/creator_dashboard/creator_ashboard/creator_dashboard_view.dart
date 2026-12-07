@@ -333,6 +333,130 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
         ),
         const SizedBox(height: 20),
 
+        Obx(() {
+          final call = controller.incomingCall.value;
+          if (call == null) return const SizedBox.shrink();
+
+          final callId = call['call_id']?.toString() ?? '';
+          final isResponding = controller.respondingCallId.value.isNotEmpty;
+          final isAccepting =
+              isResponding &&
+              controller.respondingCallId.value == callId &&
+              controller.respondingCallAction.value == 'accept';
+          final isRejecting =
+              isResponding &&
+              controller.respondingCallId.value == callId &&
+              controller.respondingCallAction.value == 'reject';
+
+          return Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 20),
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: const Color(0xFF211637),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFFF58D6), width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFFF58D6).withOpacity(0.16),
+                  blurRadius: 18,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: Color(0xFF38224D),
+                      child: Icon(Icons.call, color: Color(0xFFFF58D6)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Incoming voice call',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            controller.incomingCallCustomerName(call),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.graphic_eq, color: Color(0xFFFF58D6)),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: isResponding
+                            ? null
+                            : controller.rejectIncomingCall,
+                        icon: isRejecting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white70,
+                                ),
+                              )
+                            : const Icon(Icons.call_end_rounded),
+                        label: const Text('Reject'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white30),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: isResponding
+                            ? null
+                            : controller.acceptIncomingCall,
+                        icon: isAccepting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.call_rounded),
+                        label: const Text('Accept'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF24B56B),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }),
+
         // Complete KYC warning block
         Container(
           width: double.infinity,

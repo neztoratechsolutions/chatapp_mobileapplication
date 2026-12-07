@@ -85,7 +85,20 @@ class ApiEndpoints {
       '${BaseUrl.baseUrl}voice-calls/initiate';
   static String get videoCallInitiateUrl =>
       '${BaseUrl.baseUrl}video-calls/initiate';
+  static String get voiceCallCreateUrl => '${BaseUrl.baseUrl}voice-calls/';
   static String get voiceCallsUrl => '${BaseUrl.baseUrl}voice-calls/';
+  static String voiceCallAcceptUrl(String callId) =>
+      '${BaseUrl.baseUrl}voice-calls/${Uri.encodeComponent(callId)}/accept';
+  static String voiceCallRejectUrl(String callId) =>
+      '${BaseUrl.baseUrl}voice-calls/${Uri.encodeComponent(callId)}/reject';
+  static String voiceCallEndUrl(String callId) =>
+      '${BaseUrl.baseUrl}voice-calls/${Uri.encodeComponent(callId)}/end';
+  static String voiceCallDetailsUrl(String callId) =>
+      '${BaseUrl.baseUrl}voice-calls/${Uri.encodeComponent(callId)}';
+  static String voiceCallUpdateUrl(String callId) =>
+      '${BaseUrl.baseUrl}voice-calls/${Uri.encodeComponent(callId)}';
+  static String voiceCallDeleteUrl(String callId) =>
+      '${BaseUrl.baseUrl}voice-calls/${Uri.encodeComponent(callId)}';
   static String followStatusUrl({
     required dynamic followerId,
     required dynamic followingId,
