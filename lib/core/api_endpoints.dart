@@ -36,6 +36,10 @@ class ApiEndpoints {
   static const String gameDailyLimit = 'games/daily-limit/';
   static const String gameHistory = 'games/history/';
   static const String gameWallet = 'games/wallet/';
+  static const String termsAndConditions = 'terms-and-conditions/';
+  static const String faqs = 'faqs/';
+  static const String privacyPolicy = 'privacy-policy/';
+  static const String tags = 'tags/';
 
   static String get statesUrl => '${BaseUrl.baseUrl}$states';
   static String get creatorsUrl => '${BaseUrl.baseUrl}$creators';
@@ -165,6 +169,11 @@ class ApiEndpoints {
       '${BaseUrl.baseUrl}$gameHistory$userId';
   static String gameWalletUrl(dynamic userId) =>
       '${BaseUrl.baseUrl}$gameWallet$userId';
+  static String get termsAndConditionsUrl =>
+      '${BaseUrl.baseUrl}$termsAndConditions';
+  static String get faqsUrl => '${BaseUrl.baseUrl}$faqs';
+  static String get privacyPolicyUrl => '${BaseUrl.baseUrl}$privacyPolicy';
+  static String get tagsUrl => '${BaseUrl.baseUrl}$tags';
   static String customerFavoritesUrl(dynamic customerId) =>
       '${BaseUrl.baseUrl}$favorites$customerId';
   static String userPricingUrl(dynamic userId) =>

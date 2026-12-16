@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../profile_resources/profile_resource_controller.dart';
 import 'profile_setup_controller.dart';
 
 class ProfileSetupView extends GetView<ProfileSetupController> {
@@ -110,6 +111,18 @@ class ProfileSetupView extends GetView<ProfileSetupController> {
 
                 // Call History Navigation Card
                 _buildCallHistoryCard(),
+                const SizedBox(height: 28),
+
+                const Text(
+                  'Information',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ...ProfileResource.values.map(_buildProfileResourceCard),
                 const SizedBox(height: 28),
 
                 // 2. Personal Information Section
@@ -369,6 +382,33 @@ class ProfileSetupView extends GetView<ProfileSetupController> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildProfileResourceCard(ProfileResource resource) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF17132F),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white10),
+      ),
+      child: ListTile(
+        leading: Icon(resource.icon, color: const Color(0xFFFF58D6)),
+        title: Text(
+          resource.title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        trailing: const Icon(
+          Icons.arrow_forward_ios_rounded,
+          color: Colors.white38,
+          size: 16,
+        ),
+        onTap: () => Get.toNamed(resource.routeName),
       ),
     );
   }

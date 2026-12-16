@@ -1,4 +1,4 @@
-package com.example.chatapp
+package com.example.midnight_anbe
 
 import android.media.AudioAttributes
 import android.media.Ringtone
@@ -15,7 +15,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "com.example.chatapp/incoming_ringtone",
+            "com.example.midnight_anbe/incoming_ringtone",
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "start" -> {

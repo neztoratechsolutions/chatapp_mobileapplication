@@ -48,6 +48,7 @@ import 'features/creator_dashboard/creator_profile/creator_call_history_binding.
 import 'features/creator_dashboard/creator_profile/creator_call_history_view.dart';
 import 'features/creator_dashboard/creator_profile/profile_setup_binding.dart';
 import 'features/creator_dashboard/creator_profile/profile_setup_view.dart';
+import 'features/creator_dashboard/creator_profile/creator_profile_resources_view.dart';
 import 'features/creator_dashboard/kyc_verify/kyc_verify_binding.dart';
 import 'features/creator_dashboard/kyc_verify/kyc_verify_view.dart';
 import 'features/creator_dashboard/creator_gallery/creator_gallery_binding.dart';
@@ -61,6 +62,9 @@ import 'features/creator_dashboard/gifts_received/gifts_received_view.dart';
 import 'features/creator_dashboard/inbox/inbox_binding.dart';
 import 'features/creator_dashboard/inbox/inbox_chat_details_view.dart';
 import 'features/creator_dashboard/inbox/inbox_view.dart';
+import 'features/profile_resources/profile_resource_binding.dart';
+import 'features/profile_resources/profile_resource_controller.dart';
+import 'features/profile_resources/profile_resource_view.dart';
 import 'core/services/session_service.dart';
 
 void main() async {
@@ -231,6 +235,30 @@ class MyApp extends StatelessWidget {
             name: '/profile-setup',
             page: () => const ProfileSetupView(),
             binding: ProfileSetupBinding(),
+          ),
+          GetPage(
+            name: '/creator-profile-resources',
+            page: () => const CreatorProfileResourcesView(),
+          ),
+          GetPage(
+            name: '/terms-and-conditions',
+            page: () => const ProfileResourceView(),
+            binding: ProfileResourceBinding(ProfileResource.termsAndConditions),
+          ),
+          GetPage(
+            name: '/faqs',
+            page: () => const ProfileResourceView(),
+            binding: ProfileResourceBinding(ProfileResource.faqs),
+          ),
+          GetPage(
+            name: '/privacy-policy',
+            page: () => const ProfileResourceView(),
+            binding: ProfileResourceBinding(ProfileResource.privacyPolicy),
+          ),
+          GetPage(
+            name: '/profile-tags',
+            page: () => const ProfileResourceView(),
+            binding: ProfileResourceBinding(ProfileResource.tags),
           ),
           GetPage(
             name: '/creator-call-history',

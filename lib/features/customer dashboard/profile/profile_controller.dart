@@ -34,6 +34,10 @@ class ProfileController extends GetxController {
     {'title': 'Game History', 'icon': Icons.history},
     {'title': 'Settings', 'icon': Icons.settings_outlined},
     {'title': 'Customer Support', 'icon': Icons.support_agent_outlined},
+    {'title': 'Terms & Conditions', 'icon': Icons.description_outlined},
+    {'title': 'FAQs', 'icon': Icons.help_outline_rounded},
+    {'title': 'Privacy Policy', 'icon': Icons.privacy_tip_outlined},
+    {'title': 'Tags', 'icon': Icons.sell_outlined},
     {'title': 'Logout', 'icon': Icons.logout, 'isLogout': true},
   ].obs;
 

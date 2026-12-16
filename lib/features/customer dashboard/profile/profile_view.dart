@@ -283,6 +283,15 @@ class ProfileView extends GetView<ProfileController> {
                                 } else if (item['title'] ==
                                     'Favorite Creators') {
                                   Get.toNamed('/favorites');
+                                } else if (item['title'] ==
+                                    'Terms & Conditions') {
+                                  Get.toNamed('/terms-and-conditions');
+                                } else if (item['title'] == 'FAQs') {
+                                  Get.toNamed('/faqs');
+                                } else if (item['title'] == 'Privacy Policy') {
+                                  Get.toNamed('/privacy-policy');
+                                } else if (item['title'] == 'Tags') {
+                                  Get.toNamed('/profile-tags');
                                 }
                               },
                             ),

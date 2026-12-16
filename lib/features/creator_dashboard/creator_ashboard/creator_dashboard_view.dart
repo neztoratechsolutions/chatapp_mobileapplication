@@ -40,19 +40,26 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                             Obx(() {
                               final profilePhoto =
                                   controller.profilePhoto.value;
-                              return CircleAvatar(
-                                radius: 20,
-                                backgroundColor: const Color(0xFF221838),
-                                backgroundImage: profilePhoto.isNotEmpty
-                                    ? NetworkImage(profilePhoto)
-                                    : null,
-                                child: profilePhoto.isEmpty
-                                    ? const Icon(
-                                        Icons.person,
-                                        color: Colors.white70,
-                                        size: 20,
-                                      )
-                                    : null,
+                              return IconButton(
+                                tooltip: 'Profile information',
+                                onPressed: () =>
+                                    Get.toNamed('/creator-profile-resources'),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                icon: CircleAvatar(
+                                  radius: 20,
+                                  backgroundColor: const Color(0xFF221838),
+                                  backgroundImage: profilePhoto.isNotEmpty
+                                      ? NetworkImage(profilePhoto)
+                                      : null,
+                                  child: profilePhoto.isEmpty
+                                      ? const Icon(
+                                          Icons.person,
+                                          color: Colors.white70,
+                                          size: 20,
+                                        )
+                                      : null,
+                                ),
                               );
                             }),
                             IconButton(
