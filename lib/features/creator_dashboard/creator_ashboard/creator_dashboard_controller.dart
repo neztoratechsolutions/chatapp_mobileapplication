@@ -30,7 +30,7 @@ class CreatorDashboardController extends GetxController {
   Timer? _incomingCallPollingTimer;
   Timer? _incomingRingtoneTimer;
   static const MethodChannel _incomingRingtoneChannel = MethodChannel(
-    'com.example.untitled/incoming_ringtone',
+    'com.example.chatapp/incoming_ringtone',
   );
   bool _isIncomingRingtonePlaying = false;
   bool _isNativeRingtonePlaying = false;
