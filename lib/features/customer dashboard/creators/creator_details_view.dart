@@ -1,9 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/api_endpoints.dart';
 import '../../../core/base_url.dart';
+import '../../../core/services/api_response_logger.dart';
 import '../../../core/services/session_service.dart';
 import '../favorites/favorites_controller.dart';
 
@@ -266,13 +265,10 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         body,
         headers: headers,
       );
-      print(
-        '[VOICE CALL INITIATE API] Response Code: '
-        '${initiateResponse.statusCode}',
-      );
-      print(
-        '[VOICE CALL INITIATE API] Response Body: '
-        '${jsonEncode(initiateResponse.body)}',
+      logApiResponse(
+        tag: 'VOICE CALL INITIATE API',
+        statusCode: initiateResponse.statusCode,
+        body: initiateResponse.body,
       );
 
       if (!initiateResponse.isOk) {
@@ -311,14 +307,16 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
         return;
       }
 
+      final initiatedCallDetails = _flattenCallPayload(initiateResponse.body);
       final createUrl = ApiEndpoints.voiceCallCreateUrl;
       print('[VOICE CALL CREATE API] Request Method: POST');
       print('[VOICE CALL CREATE API] Endpoint: $createUrl');
       print('[VOICE CALL CREATE API] Request Body: $body');
       final response = await _connect.post(createUrl, body, headers: headers);
-      print('[VOICE CALL CREATE API] Response Code: ${response.statusCode}');
-      print(
-        '[VOICE CALL CREATE API] Response Body: ${jsonEncode(response.body)}',
+      logApiResponse(
+        tag: 'VOICE CALL CREATE API',
+        statusCode: response.statusCode,
+        body: response.body,
       );
 
       if (!response.isOk) {
@@ -357,25 +355,24 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
       }
 
       if (mounted) {
-        var callDetails = response.body is Map
-            ? Map<String, dynamic>.from(response.body)
-            : <String, dynamic>{};
+        final callDetails = <String, dynamic>{
+          ...initiatedCallDetails,
+          ..._flattenCallPayload(response.body),
+        };
         final callId = callDetails['call_id']?.toString() ?? '';
         if (callId.isNotEmpty) {
           final listUrl = ApiEndpoints.voiceCallsUrl;
           print('[VOICE CALL LIST API] Request Method: GET');
           print('[VOICE CALL LIST API] Endpoint: $listUrl');
           final listResponse = await _connect.get(listUrl, headers: headers);
-          print(
-            '[VOICE CALL LIST API] Response Code: ${listResponse.statusCode}',
-          );
-          print(
-            '[VOICE CALL LIST API] Response Body: '
-            '${jsonEncode(listResponse.body)}',
+          logApiResponse(
+            tag: 'VOICE CALL LIST API',
+            statusCode: listResponse.statusCode,
+            body: listResponse.body,
           );
           if (listResponse.isOk) {
             final latestCall = _findVoiceCall(listResponse.body, callId);
-            if (latestCall != null) callDetails = latestCall;
+            if (latestCall != null) callDetails.addAll(latestCall);
           }
         }
         if (!mounted) return;
@@ -400,21 +397,41 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
   Map<String, dynamic>? _findVoiceCall(dynamic body, String callId) {
     if (body is List) {
       for (final item in body) {
-        if (item is Map && item['call_id']?.toString() == callId) {
-          return Map<String, dynamic>.from(item);
-        }
+        final match = _findVoiceCall(item, callId);
+        if (match != null) return match;
       }
       return null;
     }
     if (body is! Map) return null;
     if (body['call_id']?.toString() == callId) {
-      return Map<String, dynamic>.from(body);
+      return _flattenCallPayload(body);
     }
     for (final key in ['calls', 'data', 'results', 'items']) {
       final match = _findVoiceCall(body[key], callId);
       if (match != null) return match;
     }
     return null;
+  }
+
+  Map<String, dynamic> _flattenCallPayload(Object? body) {
+    if (body is! Map) return {};
+    final details = <String, dynamic>{};
+    for (final key in [
+      'data',
+      'call',
+      'pricing',
+      'billing',
+      'agora',
+      'rtc',
+      'credentials',
+      'agora_credentials',
+      'rtc_credentials',
+    ]) {
+      final nested = body[key];
+      if (nested is Map) details.addAll(_flattenCallPayload(nested));
+    }
+    details.addAll(Map<String, dynamic>.from(body));
+    return details;
   }
 
   Future<Map<String, dynamic>?> _fetchActiveVoiceCall({
@@ -426,10 +443,10 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
     print('[ACTIVE VOICE CALL API] Request Method: GET');
     print('[ACTIVE VOICE CALL API] Endpoint: $url');
     final response = await _connect.get(url, headers: headers);
-    print('[ACTIVE VOICE CALL API] Response Code: ${response.statusCode}');
-    print(
-      '[ACTIVE VOICE CALL API] Response Body: '
-      '${jsonEncode(response.body)}',
+    logApiResponse(
+      tag: 'ACTIVE VOICE CALL API',
+      statusCode: response.statusCode,
+      body: response.body,
     );
     if (!response.isOk) return null;
 
@@ -486,6 +503,7 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
       arguments: {
         'creator': currentCreatorMap,
         'callType': 'voice',
+        'callRole': 'caller',
         'callDetails': callDetails,
       },
     );
@@ -538,8 +556,11 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
       print('[VIDEO CALL INITIATE API] Endpoint: $url');
       print('[VIDEO CALL INITIATE API] Request Body: $body');
       final response = await _connect.post(url, body, headers: headers);
-      print('[VIDEO CALL INITIATE API] Response Code: ${response.statusCode}');
-      print('[VIDEO CALL INITIATE API] Response Body: ${response.body}');
+      logApiResponse(
+        tag: 'VIDEO CALL INITIATE API',
+        statusCode: response.statusCode,
+        body: response.body,
+      );
 
       if (!response.isOk) {
         final responseBody = response.body;
@@ -564,13 +585,14 @@ class _CreatorDetailsViewState extends State<CreatorDetailsView> {
 
       if (mounted) {
         final callDetails = response.body is Map
-            ? Map<String, dynamic>.from(response.body)
+            ? _flattenCallPayload(response.body)
             : <String, dynamic>{};
         Get.toNamed(
-          '/call',
+          '/video-call',
           arguments: {
             'creator': currentCreatorMap,
             'callType': 'video',
+            'callRole': 'caller',
             'callDetails': callDetails,
           },
         );

@@ -279,8 +279,113 @@ class ChatDetailView extends GetView<ChatDetailController> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  Obx(() {
+                    if (!controller.isGiftPickerOpen.value) {
+                      return const SizedBox.shrink();
+                    }
+                    final isSendingGift = controller.isSendingGift.value;
+
+                    if (controller.isLoadingGifts.value &&
+                        controller.gifts.isEmpty) {
+                      return const SizedBox(
+                        height: 120,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: Color(0xFFFF58D6),
+                          ),
+                        ),
+                      );
+                    }
+
+                    if (controller.giftLoadError.value.isNotEmpty &&
+                        controller.gifts.isEmpty) {
+                      return SizedBox(
+                        height: 120,
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                controller.giftLoadError.value,
+                                style: const TextStyle(color: Colors.white70),
+                                textAlign: TextAlign.center,
+                              ),
+                              TextButton(
+                                onPressed: controller.fetchGifts,
+                                child: const Text(
+                                  'Retry',
+                                  style: TextStyle(color: Color(0xFFFF58D6)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+
+                    if (controller.gifts.isEmpty) {
+                      return const SizedBox(
+                        height: 120,
+                        child: Center(
+                          child: Text(
+                            'No gifts available.',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                        ),
+                      );
+                    }
+
+                    return SizedBox(
+                      height: 176,
+                      child: GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+                        itemCount: controller.gifts.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 4,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                            ),
+                        itemBuilder: (context, index) {
+                          final gift = controller.gifts[index];
+                          return InkWell(
+                            onTap: isSendingGift
+                                ? null
+                                : () => controller.sendGift(gift),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1B1632),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: Colors.white12),
+                              ),
+                              child: Image.network(
+                                gift.iconUrl,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(
+                                      Icons.card_giftcard_rounded,
+                                      color: Colors.white38,
+                                      size: 32,
+                                    ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  }),
                   Row(
                     children: [
+                      IconButton(
+                        tooltip: 'Show gifts',
+                        onPressed: controller.toggleGiftPicker,
+                        icon: const Icon(
+                          Icons.card_giftcard_rounded,
+                          color: Colors.white70,
+                        ),
+                      ),
                       Obx(
                         () => IconButton(
                           tooltip: 'Send image',

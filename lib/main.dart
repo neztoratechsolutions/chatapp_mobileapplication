@@ -18,6 +18,7 @@ import 'features/customer dashboard/chat_detail/chat_detail_binding.dart';
 import 'features/customer dashboard/chat_detail/chat_detail_view.dart';
 import 'features/customer dashboard/call/call_binding.dart';
 import 'features/customer dashboard/call/call_view.dart';
+import 'features/customer dashboard/call/video_call_view.dart';
 import 'features/customer dashboard/call_history/call_history_binding.dart';
 import 'features/customer dashboard/call_history/call_history_view.dart';
 import 'features/customer dashboard/search/search_binding.dart';
@@ -43,6 +44,8 @@ import 'features/customer dashboard/following/following_binding.dart';
 import 'features/customer dashboard/following/following_view.dart';
 import 'features/creator_dashboard/creator_ashboard/creator_dashboard_binding.dart';
 import 'features/creator_dashboard/creator_ashboard/creator_dashboard_view.dart';
+import 'features/creator_dashboard/creator_profile/creator_call_history_binding.dart';
+import 'features/creator_dashboard/creator_profile/creator_call_history_view.dart';
 import 'features/creator_dashboard/creator_profile/profile_setup_binding.dart';
 import 'features/creator_dashboard/creator_profile/profile_setup_view.dart';
 import 'features/creator_dashboard/kyc_verify/kyc_verify_binding.dart';
@@ -145,6 +148,21 @@ class MyApp extends StatelessWidget {
             binding: CallBinding(),
           ),
           GetPage(
+            name: '/video-call',
+            page: () => const VideoCallView(),
+            binding: CallBinding(),
+          ),
+          GetPage(
+            name: '/creator-voice-call',
+            page: () => const CallView(),
+            binding: CallBinding(),
+          ),
+          GetPage(
+            name: '/creator-video-call',
+            page: () => const VideoCallView(),
+            binding: CallBinding(),
+          ),
+          GetPage(
             name: '/call-history',
             page: () => const CallHistoryView(),
             binding: CallHistoryBinding(),
@@ -213,6 +231,11 @@ class MyApp extends StatelessWidget {
             name: '/profile-setup',
             page: () => const ProfileSetupView(),
             binding: ProfileSetupBinding(),
+          ),
+          GetPage(
+            name: '/creator-call-history',
+            page: () => const CreatorCallHistoryView(),
+            binding: CreatorCallHistoryBinding(),
           ),
           GetPage(
             name: '/kyc-verify',

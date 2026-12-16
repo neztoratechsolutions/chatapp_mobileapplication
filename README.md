@@ -2,6 +2,18 @@
 
 A new Flutter project.
 
+## Voice calls
+
+The voice-call API must return an Agora token and channel name for the call.
+Return the Agora App ID in the call payload, or provide it at build time:
+
+```shell
+flutter run --dart-define=AGORA_APP_ID=your-agora-app-id
+```
+
+Generate Agora tokens on the backend; do not put an App Certificate or token
+generator secret in the app.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

@@ -1,8 +1,7 @@
-import 'dart:convert';
-
 import 'package:get/get.dart';
 import '../../../core/api_endpoints.dart';
 import '../../../core/base_url.dart';
+import '../../../core/services/api_response_logger.dart';
 import '../../../core/services/session_service.dart';
 import '../chat/chat_controller.dart';
 
@@ -13,6 +12,7 @@ class CallHistoryEntry {
     required this.peerName,
     required this.peerPhoto,
     required this.isOutgoing,
+    required this.isVideoCall,
     required this.status,
     required this.durationSeconds,
     required this.createdAt,
@@ -23,6 +23,7 @@ class CallHistoryEntry {
   final String peerName;
   final String peerPhoto;
   final bool isOutgoing;
+  final bool isVideoCall;
   final String status;
   final int durationSeconds;
   final DateTime? createdAt;
@@ -39,7 +40,8 @@ class CallHistoryEntry {
 
   String get subtitle {
     if (isMissed) return 'Missed call';
-    final direction = isOutgoing ? 'Outgoing call' : 'Incoming call';
+    final callKind = isVideoCall ? ' video call' : ' call';
+    final direction = '${isOutgoing ? 'Outgoing' : 'Incoming'}$callKind';
     if (durationSeconds > 0) {
       return '$direction · ${formatDuration(durationSeconds)}';
     }
@@ -56,12 +58,15 @@ class CallHistoryEntry {
     Map value, {
     required int currentUserId,
     required Map<int, Map<String, dynamic>> profiles,
+    required bool isVideoCall,
   }) {
     final call = Map<String, dynamic>.from(value);
-    final customerId = _readId(call['customer_id']);
-    final creatorId = _readId(call['creator_id']);
-    final callerId = _readId(call['caller_id']) ?? customerId;
-    final receiverId = _readId(call['receiver_id']) ?? creatorId;
+    final callerId =
+        _readId(call['caller_id']) ?? _readId(call['customer_id']);
+    final receiverId =
+        _readId(call['receiver_id']) ?? _readId(call['creator_id']);
+    final customerId = _readId(call['customer_id']) ?? callerId;
+    final creatorId = _readId(call['creator_id']) ?? receiverId;
     final participants = {
       customerId,
       creatorId,
@@ -87,7 +92,9 @@ class CallHistoryEntry {
 
     final isPeerCreator = peerId == creatorId;
     final nestedPeer = call[isPeerCreator ? 'creator' : 'customer'];
-    final peerObject = nestedPeer is Map ? nestedPeer : const <String, dynamic>{};
+    final peerObject = nestedPeer is Map
+        ? nestedPeer
+        : const <String, dynamic>{};
     final profile = profiles[peerId] ?? const <String, dynamic>{};
     final name = _firstText([
       call[isPeerCreator ? 'creator_name' : 'customer_name'],
@@ -122,6 +129,7 @@ class CallHistoryEntry {
       peerName: name.isEmpty ? 'User $peerId' : name,
       peerPhoto: _photoUrl(photo),
       isOutgoing: callerId == currentUserId,
+      isVideoCall: isVideoCall,
       status: (call['status'] ?? '').toString().toLowerCase(),
       durationSeconds: durationSeconds < 0 ? 0 : durationSeconds,
       createdAt: DateTime.tryParse(rawDate?.toString() ?? ''),
@@ -176,49 +184,77 @@ class CallHistoryController extends GetxController {
       }
 
       final token = await SessionService.getToken();
-      final url = ApiEndpoints.voiceCallsUrl;
       final headers = {
         'Accept': 'application/json',
         if (token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
-      print('[CALL HISTORY API] Request Method: GET');
-      print('[CALL HISTORY API] Endpoint: $url');
-      final response = await _connect.get(url, headers: headers);
-      print('[CALL HISTORY API] Response Code: ${response.statusCode}');
-      print(
-        '[CALL HISTORY API] Response Body: ${jsonEncode(response.body)}',
+      final voiceUrl = ApiEndpoints.voiceCallsUrl;
+      print('[VOICE CALL HISTORY API] Request Method: GET');
+      print('[VOICE CALL HISTORY API] Endpoint: $voiceUrl');
+      final voiceResponse = await _connect.get(voiceUrl, headers: headers);
+      logApiResponse(
+        tag: 'VOICE CALL HISTORY API',
+        statusCode: voiceResponse.statusCode,
+        body: voiceResponse.body,
       );
 
-      if (!response.isOk) {
+      if (!voiceResponse.isOk) {
         throw Exception(
-          'Call history request failed (${response.statusCode ?? 'no response'}): '
-          '${_responseMessage(response.body)}',
+          'Voice call history request failed '
+          '(${voiceResponse.statusCode ?? 'no response'}): '
+          '${_responseMessage(voiceResponse.body)}',
+        );
+      }
+
+      final videoUrl = ApiEndpoints.videoCallsForCustomerUrl(userId);
+      print('[VIDEO CALL HISTORY API] Request Method: GET');
+      print('[VIDEO CALL HISTORY API] Endpoint: $videoUrl');
+      final videoResponse = await _connect.get(videoUrl, headers: headers);
+      logApiResponse(
+        tag: 'VIDEO CALL HISTORY API',
+        statusCode: videoResponse.statusCode,
+        body: videoResponse.body,
+      );
+      if (!videoResponse.isOk) {
+        throw Exception(
+          'Video call history request failed '
+          '(${videoResponse.statusCode ?? 'no response'}): '
+          '${_responseMessage(videoResponse.body)}',
         );
       }
 
       final profiles = _loadChatProfiles();
-      final calls = _extractCalls(response.body);
       final history = <CallHistoryEntry>[];
-      for (final item in calls) {
-        if (item is! Map) {
-          throw const FormatException('Call history contains an invalid entry');
+      void addCalls(List calls, {required bool isVideoCall}) {
+        for (final item in calls) {
+          if (item is! Map) {
+            throw const FormatException(
+              'Call history contains an invalid entry',
+            );
+          }
+          final call = Map<String, dynamic>.from(item);
+          final participants =
+              [
+                    call['customer_id'],
+                    call['creator_id'],
+                    call['caller_id'],
+                    call['receiver_id'],
+                  ]
+                  .map((value) => int.tryParse(value?.toString() ?? ''))
+                  .whereType<int>();
+          if (!participants.contains(userId)) continue;
+          history.add(
+            CallHistoryEntry.fromJson(
+              call,
+              currentUserId: userId,
+              profiles: profiles,
+              isVideoCall: isVideoCall,
+            ),
+          );
         }
-        final call = Map<String, dynamic>.from(item);
-        final participants = [
-          call['customer_id'],
-          call['creator_id'],
-          call['caller_id'],
-          call['receiver_id'],
-        ].map((value) => int.tryParse(value?.toString() ?? '')).whereType<int>();
-        if (!participants.contains(userId)) continue;
-        history.add(
-          CallHistoryEntry.fromJson(
-            call,
-            currentUserId: userId,
-            profiles: profiles,
-          ),
-        );
       }
+      addCalls(_extractCalls(voiceResponse.body), isVideoCall: false);
+      addCalls(_extractCalls(videoResponse.body), isVideoCall: true);
       history.sort((a, b) {
         final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
         final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);

@@ -27,6 +27,14 @@ class ProfileSetupView extends GetView<ProfileSetupController> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Call History',
+            icon: const Icon(Icons.history_rounded, color: Colors.white),
+            onPressed: () => Get.toNamed(
+              '/creator-call-history',
+              arguments: {'user_id': controller.userId.value},
+            ),
+          ),
+          IconButton(
             tooltip: 'Refresh',
             icon: const Icon(Icons.refresh_rounded, color: Color(0xFFFF58D6)),
             onPressed: controller.fetchUserProfile,
@@ -98,6 +106,10 @@ class ProfileSetupView extends GetView<ProfileSetupController> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 28),
+
+                // Call History Navigation Card
+                _buildCallHistoryCard(),
                 const SizedBox(height: 28),
 
                 // 2. Personal Information Section
@@ -294,6 +306,68 @@ class ProfileSetupView extends GetView<ProfileSetupController> {
           color: Colors.white,
           fontSize: 40,
           fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCallHistoryCard() {
+    return GestureDetector(
+      onTap: () => Get.toNamed(
+        '/creator-call-history',
+        arguments: {'user_id': controller.userId.value},
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: const Color(0xFF17132F),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFFF58D6).withOpacity(0.35)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFF58D6).withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.history_rounded,
+                color: Color(0xFFFF58D6),
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Call History',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: 3),
+                  Text(
+                    'See customers who called you',
+                    style: TextStyle(
+                      color: Colors.white54,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: Colors.white54,
+              size: 16,
+            ),
+          ],
         ),
       ),
     );

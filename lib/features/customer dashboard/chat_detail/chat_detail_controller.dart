@@ -5,6 +5,18 @@ import '../../../core/api_endpoints.dart';
 import '../../../core/base_url.dart';
 import '../../../core/services/session_service.dart';
 
+class ChatGift {
+  const ChatGift({
+    required this.id,
+    required this.iconUrl,
+    required this.coins,
+  });
+
+  final int id;
+  final String iconUrl;
+  final num coins;
+}
+
 class ChatDetailController extends GetxController {
   final GetConnect _connect = GetConnect();
   final ImagePicker _imagePicker = ImagePicker();
@@ -12,12 +24,17 @@ class ChatDetailController extends GetxController {
   final messageController = TextEditingController();
   final scrollController = ScrollController();
   final messages = <Map<String, dynamic>>[].obs;
+  final gifts = <ChatGift>[].obs;
   final isSending = false.obs;
   final isSendingImage = false.obs;
+  final isSendingGift = false.obs;
+  final isLoadingGifts = false.obs;
+  final isGiftPickerOpen = false.obs;
   final deletingMessageId = ''.obs;
   final selectedMessageId = ''.obs;
   final isLoadingMessages = false.obs;
   final messageLoadError = ''.obs;
+  final giftLoadError = ''.obs;
 
   Map<String, dynamic>? get selectedMessage {
     final selectedId = selectedMessageId.value;
@@ -48,6 +65,7 @@ class ChatDetailController extends GetxController {
       creator.addAll(Map<String, String>.from(Get.arguments));
     }
     fetchMessages();
+    fetchGifts();
     // Auto scroll to bottom initially
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollToBottom();
@@ -59,6 +77,147 @@ class ChatDetailController extends GetxController {
     messageController.dispose();
     scrollController.dispose();
     super.onClose();
+  }
+
+  Future<void> fetchGifts() async {
+    isLoadingGifts.value = true;
+    giftLoadError.value = '';
+
+    try {
+      final url = ApiEndpoints.giftsUrl;
+      final token = await SessionService.getToken();
+      final headers = {
+        'Accept': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+
+      print('[GET GIFTS API] Request Method: GET');
+      print('[GET GIFTS API] Endpoint: $url');
+      final response = await _connect.get(url, headers: headers);
+      print('[GET GIFTS API] Response Code: ${response.statusCode}');
+      print('[GET GIFTS API] Response Body: ${response.body}');
+
+      if (!response.isOk) {
+        giftLoadError.value =
+            'Could not load gifts (${response.statusCode ?? 'no response'}).';
+        return;
+      }
+
+      if (response.body is! List) {
+        giftLoadError.value = 'The gifts API returned an unexpected response.';
+        return;
+      }
+
+      final loadedGifts = <ChatGift>[];
+      for (final item in response.body as List) {
+        if (item is! Map) {
+          giftLoadError.value = 'The gifts API returned an invalid item.';
+          return;
+        }
+
+        final id = int.tryParse(item['id']?.toString() ?? '');
+        final iconUrl = item['icon']?.toString().trim() ?? '';
+        final coins = num.tryParse(item['coins']?.toString() ?? '');
+        if (id == null || id <= 0 || iconUrl.isEmpty || coins == null) {
+          giftLoadError.value = 'The gifts API returned an invalid item.';
+          return;
+        }
+        loadedGifts.add(ChatGift(id: id, iconUrl: iconUrl, coins: coins));
+      }
+      gifts.assignAll(loadedGifts);
+    } catch (error) {
+      print('[GET GIFTS API] Error: $error');
+      giftLoadError.value = 'Could not load gifts. Please try again.';
+    } finally {
+      isLoadingGifts.value = false;
+    }
+  }
+
+  void toggleGiftPicker() {
+    isGiftPickerOpen.toggle();
+  }
+
+  Future<void> sendGift(ChatGift gift) async {
+    if (isSendingGift.value) return;
+
+    final receiverId = int.tryParse(creator['id'] ?? '') ?? 0;
+    if (receiverId <= 0) {
+      _showGiftError('Creator ID is not available.');
+      return;
+    }
+
+    isSendingGift.value = true;
+    try {
+      var senderId = await SessionService.getUserId();
+      if (senderId <= 0) senderId = SessionService.cachedUserId;
+      if (senderId <= 0) {
+        _showGiftError('Please log in to send a gift.');
+        return;
+      }
+
+      final url = ApiEndpoints.giftDetailsUrl;
+      final token = await SessionService.getToken();
+      final headers = {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+      };
+      final body = {
+        'user_id': receiverId,
+        'sender_id': senderId,
+        'gift_id': gift.id,
+        'earnings': gift.coins * 0.2,
+      };
+
+      print('[SEND GIFT API] Request Method: POST');
+      print('[SEND GIFT API] Endpoint: $url');
+      print('[SEND GIFT API] Request Body: $body');
+      final response = await _connect.post(url, body, headers: headers);
+      print('[SEND GIFT API] Response Code: ${response.statusCode}');
+      print('[SEND GIFT API] Response Body: ${response.body}');
+
+      if (!response.isOk) {
+        _showGiftError(
+          _giftResponseMessage(response.body, response.statusCode),
+        );
+        return;
+      }
+
+      isGiftPickerOpen.value = false;
+      Get.snackbar(
+        'Gift sent',
+        'Your gift was sent successfully.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: const Color(0xFF1F1834),
+        colorText: Colors.white,
+      );
+    } catch (error) {
+      print('[SEND GIFT API] Error: $error');
+      _showGiftError('Could not send gift. Please try again.');
+    } finally {
+      isSendingGift.value = false;
+    }
+  }
+
+  String _giftResponseMessage(dynamic body, int? statusCode) {
+    if (body is Map) {
+      final detail = body['detail'] ?? body['message'] ?? body['error'];
+      if (detail != null && detail.toString().trim().isNotEmpty) {
+        return detail.toString();
+      }
+    }
+
+    return 'Could not send gift (${statusCode ?? 'no response'}).';
+  }
+
+  void _showGiftError(String message) {
+    Get.snackbar(
+      'Unable to send gift',
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: const Color(0xFF1F1834),
+      colorText: Colors.white,
+    );
   }
 
   Future<void> fetchMessages() async {

@@ -15,6 +15,8 @@ class ApiEndpoints {
   static const String creatorVerificationSelfie = 'creator-verification/selfie';
   static const String creatorVerificationVoice = 'creator-verification/voice';
   static const String gallery = 'gallery/';
+  static const String gifts = 'gifts/';
+  static const String giftDetails = 'gift-details/';
   static const String pricingDetails = 'pricing-details/';
   static const String onlineUsers = 'user-status/online-users';
   static const String usersFilter = 'users/filter';
@@ -58,6 +60,26 @@ class ApiEndpoints {
   static String get creatorVerificationVoiceUrl =>
       '${BaseUrl.baseUrl}$creatorVerificationVoice';
   static String get galleryUrl => '${BaseUrl.baseUrl}$gallery';
+  static String get giftsUrl => '${BaseUrl.baseUrl}$gifts';
+  static String get giftDetailsUrl => '${BaseUrl.baseUrl}$giftDetails';
+  static String giftEarningsUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}${giftDetails}user/$userId/earnings';
+  static String giftReceivedSummaryUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}${giftDetails}user/$userId/received-summary';
+  static String creatorEarningsUrl(dynamic userId) =>
+      '${BaseUrl.baseUrl}earnings/$userId';
+  static String earningsWithdrawalUrl(dynamic userId, num amount) {
+    final endpoint = Uri.parse(
+      '${BaseUrl.baseUrl}earnings/${Uri.encodeComponent(userId.toString())}/withdraw',
+    );
+    return endpoint
+        .replace(queryParameters: {'amount': amount.toString()})
+        .toString();
+  }
+  static String approveEarningsWithdrawalUrl(dynamic withdrawalId) =>
+      '${BaseUrl.baseUrl}earnings/withdrawals/${Uri.encodeComponent(withdrawalId.toString())}/approve';
+  static String rejectEarningsWithdrawalUrl(dynamic withdrawalId) =>
+      '${BaseUrl.baseUrl}earnings/withdrawals/${Uri.encodeComponent(withdrawalId.toString())}/reject';
   static String userGalleryUrl(dynamic userId) =>
       '${BaseUrl.baseUrl}gallery/user/$userId';
   static String deleteGalleryUrl(dynamic userId, dynamic galleryId) =>
@@ -85,6 +107,18 @@ class ApiEndpoints {
       '${BaseUrl.baseUrl}voice-calls/initiate';
   static String get videoCallInitiateUrl =>
       '${BaseUrl.baseUrl}video-calls/initiate';
+  static String videoCallsForCustomerUrl(dynamic customerId) =>
+      '${BaseUrl.baseUrl}video-calls/customer/$customerId';
+  static String videoCallsForCreatorUrl(dynamic creatorId) =>
+      '${BaseUrl.baseUrl}video-calls/creator/$creatorId';
+  static String videoCallAcceptUrl(String callId) =>
+      '${BaseUrl.baseUrl}video-calls/${Uri.encodeComponent(callId)}/accept';
+  static String videoCallRejectUrl(String callId) =>
+      '${BaseUrl.baseUrl}video-calls/${Uri.encodeComponent(callId)}/reject';
+  static String videoCallEndUrl(String callId) =>
+      '${BaseUrl.baseUrl}video-calls/${Uri.encodeComponent(callId)}/end';
+  static String videoCallDetailsUrl(String callId) =>
+      '${BaseUrl.baseUrl}video-calls/${Uri.encodeComponent(callId)}';
   static String get voiceCallCreateUrl => '${BaseUrl.baseUrl}voice-calls/';
   static String get voiceCallsUrl => '${BaseUrl.baseUrl}voice-calls/';
   static String voiceCallAcceptUrl(String callId) =>

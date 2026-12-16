@@ -338,6 +338,11 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
           if (call == null) return const SizedBox.shrink();
 
           final callId = call['call_id']?.toString() ?? '';
+          final isVideo = controller.incomingCallType.value == 'video';
+          final customerPhoto = (call['customer_profile_photo'] ?? '')
+              .toString()
+              .trim();
+          final customerName = controller.incomingCallCustomerName(call);
           final isResponding = controller.respondingCallId.value.isNotEmpty;
           final isAccepting =
               isResponding &&
@@ -353,12 +358,23 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
             margin: const EdgeInsets.only(bottom: 20),
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: const Color(0xFF211637),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFFF58D6), width: 1.2),
+              color: isVideo
+                  ? const Color(0xFF12232B)
+                  : const Color(0xFF211637),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: isVideo
+                    ? const Color(0xFF25D366)
+                    : const Color(0xFFFF58D6),
+                width: 1.3,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFFF58D6).withOpacity(0.16),
+                  color:
+                      (isVideo
+                              ? const Color(0xFF25D366)
+                              : const Color(0xFFFF58D6))
+                          .withOpacity(0.2),
                   blurRadius: 18,
                   spreadRadius: 1,
                 ),
@@ -369,42 +385,78 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
               children: [
                 Row(
                   children: [
-                    const CircleAvatar(
-                      backgroundColor: Color(0xFF38224D),
-                      child: Icon(Icons.call, color: Color(0xFFFF58D6)),
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: isVideo
+                          ? const Color(0xFF1F3842)
+                          : const Color(0xFF38224D),
+                      backgroundImage: customerPhoto.isNotEmpty
+                          ? NetworkImage(customerPhoto)
+                          : null,
+                      child: customerPhoto.isEmpty
+                          ? Icon(
+                              isVideo ? Icons.videocam_rounded : Icons.call,
+                              color: isVideo
+                                  ? const Color(0xFF25D366)
+                                  : const Color(0xFFFF58D6),
+                            )
+                          : null,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Incoming voice call',
-                            style: TextStyle(
+                          Text(
+                            customerName.isEmpty ? 'Customer' : customerName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 16,
+                              fontSize: 17,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Text(
-                            controller.incomingCallCustomerName(call),
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 14,
-                            ),
+                          Row(
+                            children: [
+                              Icon(
+                                isVideo
+                                    ? Icons.videocam_rounded
+                                    : Icons.call_rounded,
+                                size: 14,
+                                color: isVideo
+                                    ? const Color(0xFF25D366)
+                                    : const Color(0xFFFF58D6),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                isVideo
+                                    ? 'Incoming video call'
+                                    : 'Incoming voice call',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.graphic_eq, color: Color(0xFFFF58D6)),
+                    Icon(
+                      Icons.graphic_eq,
+                      color: isVideo
+                          ? const Color(0xFF25D366)
+                          : const Color(0xFFFF58D6),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: ElevatedButton.icon(
                         onPressed: isResponding
                             ? null
                             : controller.rejectIncomingCall,
@@ -414,14 +466,17 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                                 height: 16,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white70,
+                                  color: Colors.white,
                                 ),
                               )
                             : const Icon(Icons.call_end_rounded),
-                        label: const Text('Reject'),
-                        style: OutlinedButton.styleFrom(
+                        label: const Text('Decline'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF3B30),
                           foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white30),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                       ),
@@ -441,11 +496,18 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Icon(Icons.call_rounded),
+                            : Icon(
+                                isVideo
+                                    ? Icons.videocam_rounded
+                                    : Icons.call_rounded,
+                              ),
                         label: const Text('Accept'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF24B56B),
+                          backgroundColor: const Color(0xFF25D366),
                           foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                       ),
@@ -523,86 +585,56 @@ class CreatorDashboardView extends GetView<CreatorDashboardController> {
         ),
         const SizedBox(height: 20),
 
-        // Dashboard stats
-        Row(
-          children: [
-            Expanded(
-              child: _buildStatCard(
-                label: "Today's earnings",
-                value: controller.todayEarnings.value,
-                icon: Icons.trending_up_rounded,
-                iconColor: const Color(0xFF00C853),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _buildStatCard(
-                label: 'Followers',
-                value: controller.followersCount.value,
-                icon: Icons.people_outline_rounded,
-                iconColor: const Color(0xFFFF58D6),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: _buildStatCard(
-                label: 'Calls',
-                value: controller.callsCount.value,
-                icon: Icons.phone_outlined,
-                iconColor: const Color(0xFF8D32F0),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        // Weekly Earnings Row Card
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-          decoration: BoxDecoration(
-            color: const Color(0xFF17132F),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white10),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Obx(
+          () => Column(
             children: [
-              const Text(
-                'Weekly earnings',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFD600),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Obx(
-                  () => Text(
-                    controller.weeklyEarnings.value,
-                    style: const TextStyle(
-                      color: Color(0xFF0F0B21),
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      label: 'Total earnings',
+                      value: controller.totalEarnings.value,
+                      icon: Icons.trending_up_rounded,
+                      iconColor: const Color(0xFF00C853),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildStatCard(
+                      label: 'Followers',
+                      value: controller.followersCount.value,
+                      icon: Icons.people_outline_rounded,
+                      iconColor: const Color(0xFFFF58D6),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      label: 'Calls',
+                      value: controller.callsCount.value,
+                      icon: Icons.phone_outlined,
+                      iconColor: const Color(0xFF8D32F0),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildStatCard(
+                      label: 'Available payout',
+                      value: controller.availablePayout.value,
+                      icon: Icons.account_balance_wallet_outlined,
+                      iconColor: const Color(0xFFFFD600),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
+        const SizedBox(height: 20),
         const SizedBox(height: 28),
 
         // Creator Tools Section

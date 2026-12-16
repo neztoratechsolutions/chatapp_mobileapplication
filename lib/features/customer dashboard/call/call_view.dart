@@ -117,6 +117,7 @@ class CallView extends GetView<CallController> {
                     // Connection State
                     Obx(() {
                       final connected = controller.isConnected.value;
+                      final hasError = controller.rtcError.value.isNotEmpty;
                       return Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -126,6 +127,8 @@ class CallView extends GetView<CallController> {
                             decoration: BoxDecoration(
                               color: connected
                                   ? const Color(0xFF00FF7F)
+                                  : hasError
+                                  ? Colors.redAccent
                                   : Colors.amber,
                               shape: BoxShape.circle,
                             ),
@@ -136,6 +139,8 @@ class CallView extends GetView<CallController> {
                             style: TextStyle(
                               color: connected
                                   ? const Color(0xFF00FF7F)
+                                  : hasError
+                                  ? Colors.redAccent
                                   : Colors.amber,
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
@@ -166,9 +171,7 @@ class CallView extends GetView<CallController> {
                       }
 
                       return Text(
-                        controller.isConnected.value
-                            ? controller.formattedDuration
-                            : 'Waiting for creator to accept',
+                        controller.callProgressLabel,
                         style: TextStyle(
                           color: accentColor,
                           fontSize: controller.isConnected.value ? 48 : 16,
@@ -184,32 +187,74 @@ class CallView extends GetView<CallController> {
 
                     Padding(
                       padding: const EdgeInsets.only(bottom: 24),
-                      child: Obx(
-                        () => OutlinedButton.icon(
-                          onPressed: controller.isEndingCall.value
-                              ? null
-                              : controller.endCall,
-                          icon: controller.isEndingCall.value
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(Icons.call_end_rounded),
-                          label: const Text('End call'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            backgroundColor: Colors.redAccent.withOpacity(0.75),
-                            side: const BorderSide(color: Colors.redAccent),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 28,
-                              vertical: 14,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (controller.rtcError.value.isNotEmpty)
+                            TextButton.icon(
+                              onPressed: controller.retryAudioConnection,
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Retry audio'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.white,
+                              ),
                             ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton.filled(
+                                tooltip: controller.isMuted.value
+                                    ? 'Unmute microphone'
+                                    : 'Mute microphone',
+                                onPressed: controller.isConnected.value
+                                    ? controller.toggleMute
+                                    : null,
+                                icon: Icon(
+                                  controller.isMuted.value
+                                      ? Icons.mic_off_rounded
+                                      : Icons.mic_rounded,
+                                ),
+                                style: IconButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  backgroundColor: const Color(0xFF38224D),
+                                  disabledBackgroundColor: const Color(
+                                    0xFF241A35,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 20),
+                              OutlinedButton.icon(
+                                onPressed: controller.isEndingCall.value
+                                    ? null
+                                    : controller.endCall,
+                                icon: controller.isEndingCall.value
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Icon(Icons.call_end_rounded),
+                                label: const Text('End call'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  backgroundColor: Colors.redAccent.withOpacity(
+                                    0.75,
+                                  ),
+                                  side: const BorderSide(
+                                    color: Colors.redAccent,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 28,
+                                    vertical: 14,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ],
